@@ -2,8 +2,8 @@
 
 Skill challenges and montages for D&D 5e in Foundry VTT. You prepare challenges ahead of time, improvise rulings during play, and the consequences carry into later scenes and combats. The rhythm is inspired by Draw Steel montages; all text and the example are original.
 
-- **Targeted:** Foundry VTT v14 (minimum build 14.367) with dnd5e 6.0.6. The module was written against the v14 API documentation and the tagged dnd5e 6.0.6 source.
-- **Tested:** the rules engine, spreadsheet importer, JSON round trip, encryption, authority pipeline and every interface render have automated tests run in Node.js 22 (`npm test`, 53 tests, all passing). **None of it has been run in a live Foundry world yet.** Follow `VERIFY.md` for the short in-world check before relying on it at the table. `module.json` has no "verified" version for that reason.
+- **Targeted:** Foundry VTT v14 (minimum build 14.367, declared verified for 14.369) with dnd5e 6.0.6. The module was written against the v14 API documentation and the tagged dnd5e 6.0.6 source.
+- **Tested:** the rules engine, spreadsheet importer, JSON round trip, encryption, authority pipeline and every interface render have automated tests run in Node.js 22 (`npm test`, 53 tests, all passing). **None of it has been run in a live Foundry world yet.** Follow `VERIFY.md` for the short in-world check before relying on it at the table. The 14.369 "verified" entry in `module.json` means it was checked against that release's notes, not run in it.
 
 ## Install (The Forge or any Foundry host)
 
