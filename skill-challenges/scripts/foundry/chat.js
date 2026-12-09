@@ -52,6 +52,7 @@ export async function postCheckCard(run, check, diceRolls = []) {
     })),
     total: r.total,
     tier: showTier && r.tier ? (check.type === "save" ? (r.tier === "success" ? "Saved" : "Failed") : tierLabel(run.def, r.tier)) : null,
+    tierClass: ["success", "exceptional"].includes(r.tier) ? "ok" : r.tier === "partial" ? "warn" : r.tier ? "bad" : "",
     outcome: action ? (action.outcomes?.[r.tier]?.text ?? "") : (occ?.playerText ?? ""),
     corrections: (check.corrections ?? []).length
   };
@@ -85,7 +86,7 @@ export function recapHTML(text) {
 
 /** Player-safe recap to chat or a journal the players can read. */
 export async function publishPlayerRecap(run, text, { where = "chat" } = {}) {
-  const html = `<h3>${esc(run.name)}</h3>${recapHTML(text)}`;
+  const html = `<div class="skill-challenges sc-chat"><header><strong>${esc(run.name)}</strong><span>Recap</span></header><div class="sc-chat-body">${recapHTML(text)}</div></div>`;
   if (where === "journal") {
     const j = await docClass("JournalEntry").create({
       name: `${run.name}: recap`,

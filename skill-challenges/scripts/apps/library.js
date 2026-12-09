@@ -70,15 +70,16 @@ export class LibraryApp extends ScApp {
     const base = `modules/${MODULE_ID}/spreadsheets`;
     return `<div class="sc-scroll">
       <section><h3>${h(t("Library.Templates"))}</h3>
-        <div class="sc-row"><select name="structure">${structures.map(([k, l]) => opt(k, l)).join("")}</select> ${btn("new", t("Library.New"), {}, { cls: "primary" })}
+        <div class="sc-row"><select name="structure" aria-label="${h(t("Library.Structure"))}">${structures.map(([k, l]) => opt(k, l)).join("")}</select> ${btn("new", t("Library.New"), {}, { cls: "primary" })}
           ${btn("importJSON", t("Library.ImportJSON"))} ${btn("importXLSX", t("Library.ImportXLSX"))}</div>
         <div class="sc-row sc-muted">${h(t("Library.Workbooks"))}: <a href="${base}/skill-challenges-blank.xlsx" download>${h(t("Library.BlankWorkbook"))}</a> · <a href="${base}/flooded-watchtower.xlsx" download>${h(t("Library.ExampleWorkbook"))}</a> · <a href="${base}/six-action-example.xlsx" download>${h(t("Library.SixActionWorkbook"))}</a></div>
-        <table class="sc-table"><tbody>${tpls.map(tp => `<tr><td><strong>${h(tp.name)}</strong><div class="sc-muted">${h(tp.preparations.length + tp.actions.length)} ${h(t("Library.Actions"))} · ${tp.rounds.openEnded ? "∞" : tp.rounds.count} ${h(t("Library.Rounds"))}</div></td>
-          <td>${btn("start", t("Library.Start"), { id: tp.id }, { cls: "primary" })} ${btn("edit", t("Library.Edit"), { id: tp.id })} ${btn("duplicate", t("Library.Duplicate"), { id: tp.id })} ${btn("exportJSON", "JSON", { id: tp.id })} ${btn("exportXLSX", "XLSX", { id: tp.id })} ${btn("delete", t("Library.Delete"), { id: tp.id })}</td></tr>`).join("") || `<tr><td class="sc-muted">${h(t("Library.NoTemplates"))}</td></tr>`}</tbody></table>
+        ${tpls.map(tp => `<div class="sc-card"><div class="sc-card-head"><span class="sc-card-title">${h(tp.name)}</span>${btn("start", t("Library.Start"), { id: tp.id }, { cls: "primary" })}</div>
+          <div class="sc-row" style="margin:0"><span class="sc-muted" style="flex:1">${h(tp.preparations.length + tp.actions.length)} ${h(t("Library.Actions"))} · ${tp.rounds.openEnded ? "∞" : tp.rounds.count} ${h(t("Library.Rounds"))}</span>
+          ${btn("edit", t("Library.Edit"), { id: tp.id }, { cls: "ghost" })}${btn("duplicate", t("Library.Duplicate"), { id: tp.id }, { cls: "ghost" })}${btn("exportJSON", "JSON", { id: tp.id }, { cls: "ghost" })}${btn("exportXLSX", "XLSX", { id: tp.id }, { cls: "ghost" })}${btn("delete", t("Library.Delete"), { id: tp.id }, { cls: "ghost danger" })}</div></div>`).join("") || `<div class="sc-card sc-muted">${h(t("Library.NoTemplates"))}</div>`}
       </section>
       <section><h3>${h(t("Library.Runs"))}</h3>
-        <table class="sc-table"><tbody>${runs.map(r => `<tr><td><strong>${h(r.name)}</strong> ${badge(t(`Status.${r.status}`))} <span class="sc-muted">R${r.round} · ${h(r.phase)}</span></td>
-          <td>${btn("openRun", t("Library.Open"), { id: r.id }, { cls: "primary" })} ${btn("deleteRun", t("Library.Delete"), { id: r.id })}</td></tr>`).join("") || `<tr><td class="sc-muted">${h(t("Library.NoRuns"))}</td></tr>`}</tbody></table>
+        ${runs.map(r => `<div class="sc-card"><div class="sc-card-head" style="margin:0"><span class="sc-card-title">${h(r.name)}</span>${badge(t(`Status.${r.status}`), r.status === "active" ? "warn" : r.status === "resolved" ? "ok" : "")}<span class="sc-muted">R${r.round}</span>
+          ${btn("openRun", t("Library.Open"), { id: r.id }, { cls: "primary" })}${btn("deleteRun", t("Library.Delete"), { id: r.id }, { cls: "ghost danger" })}</div></div>`).join("") || `<div class="sc-card sc-muted">${h(t("Library.NoRuns"))}</div>`}
         ${btn("pending", t("GM.Pending"))}
       </section>
       <section><h3>${h(t("Library.Key"))}</h3><p class="sc-muted">${h(t("Library.KeyHint"))}</p>${btn("backupKey", t("Library.BackupKey"))} ${btn("importKey", t("Library.ImportKey"))}</section>
@@ -190,9 +191,9 @@ export class LibraryApp extends ScApp {
 
 export class StartDialog extends ScApp {
   static DEFAULT_OPTIONS = {
-    classes: ["skill-challenges", "sc-app"],
+    classes: ["skill-challenges", "sc-app", "sc-start-win"],
     window: { title: "SKILLCHALLENGES.Start.Title", icon: "fa-solid fa-play", resizable: true },
-    position: { width: 560, height: "auto" }
+    position: { width: 600, height: "auto" }
   };
 
   static PICK_TABS = ["players", "gm", "npcs"];
@@ -211,25 +212,30 @@ export class StartDialog extends ScApp {
     const g = this.groups;
     const tabs = StartDialog.PICK_TABS.map(k => {
       const n = g[k].filter(x => this.selected.has(x.uuid)).length;
-      return `<button type="button" class="sc-tab ${k === this.tab ? "active" : ""}" data-action="scTab" data-sc-tab="${k}">${h(t(`Start.Tab.${k}`))} <span class="sc-muted">${n ? `${n}/` : ""}${g[k].length}</span></button>`;
+      return `<button type="button" class="sc-tab ${k === this.tab ? "active" : ""}" data-action="scTab" data-sc-tab="${k}" aria-pressed="${k === this.tab}">${h(t(`Start.Tab.${k}`))} <span class="sc-muted">${n ? `${n}/` : ""}${g[k].length}</span></button>`;
     }).join("");
     const list = g[this.tab];
     const f = this.filter.toLowerCase();
-    const rows = list.map(x => `<label class="sc-checkbox sc-pick" data-name="${h(x.name.toLowerCase())}" ${f && !x.name.toLowerCase().includes(f) ? "hidden" : ""}>
+    const rows = list.map(x => `<label class="sc-pick" data-name="${h(x.name.toLowerCase())}" ${f && !x.name.toLowerCase().includes(f) ? "hidden" : ""}>
         <input type="checkbox" data-change="pick" value="${h(x.uuid)}" ${this.selected.has(x.uuid) ? "checked" : ""}>
-        ${x.img ? `<img src="${h(x.img)}" alt="" width="24" height="24" style="border:0;vertical-align:middle">` : ""} ${h(x.name)}${x.token ? ` <span class="sc-muted">(${h(t("Start.Token"))})</span>` : ""}</label>`).join("");
+        <span class="sc-avatar">${x.img && !/mystery-man/.test(x.img) ? `<img src="${h(x.img)}" alt="">` : h(x.name.slice(0, 1).toUpperCase())}</span>
+        <span class="sc-who">${h(x.name)}${x.token ? ` <span class="sc-muted">${h(t("Start.Token"))}</span>` : ""}</span>
+        <span class="sc-tick" aria-hidden="true">✓</span></label>`).join("");
     const n = this.selected.size;
-    return `<div class="sc-start"><h3>${h(this.template.name)}</h3>
-      <label>${h(t("Start.RunName"))} <input type="text" name="runName" data-change="runName" value="${h(this.runName)}"></label>
-      <p>${h(t("Start.Participants"))}</p>
-      <div class="sc-switch">${tabs}</div>
-      <p class="sc-muted">${h(t(`Start.TabHint.${this.tab}`))}</p>
-      ${list.length > 8 ? `<input type="search" name="filter" placeholder="${h(t("Start.Filter"))}" value="${h(this.filter)}">` : ""}
-      <div class="sc-scroll" style="max-height:300px;overflow:auto">${rows || `<p class="sc-muted">${h(t(`Start.Empty.${this.tab}`))}</p>`}</div>
-      ${list.length ? `<div class="sc-row">${btn("all", t("Start.All"))} ${btn("none", t("Start.None"))}</div>` : ""}
-      <p><strong>${h(t("Start.Count", { n }))}</strong></p>
-      <p class="sc-muted">${h(t("Start.Hint"))}</p>
-      <div class="sc-row">${btn("preview", t("Start.Preview"), {}, { disabled: !n })} ${btn("create", t("Start.Prepare"), {}, { disabled: !n })} ${btn("startNow", t("Start.StartNow"), {}, { cls: "primary", disabled: !n })}</div></div>`;
+    const chosen = [...this.selected].map(u => Object.values(g).flat().find(x => x.uuid === u)?.name).filter(Boolean);
+    const tpl = this.template;
+    return `<div class="sc-scroll">
+      <div class="sc-stack" style="gap:4px;margin-bottom:14px"><h2>${h(tpl.name)}</h2><span class="sc-sub">${h(t("Start.Meta", { rounds: tpl.rounds.openEnded ? "∞" : tpl.rounds.count, actions: tpl.preparations.length + tpl.actions.length, endings: tpl.endings.length }))}</span></div>
+      <label class="sc-f wide" style="margin-bottom:14px">${h(t("Start.RunName"))}<input type="text" name="runName" data-change="runName" value="${h(this.runName)}" style="width:100%"></label>
+      <h3>${h(t("Start.Participants"))}</h3>
+      <div class="sc-segmented" role="group">${tabs}</div>
+      <div class="sc-searchbar">${list.length > 8 ? `<input type="search" name="filter" placeholder="${h(t("Start.Filter"))}" value="${h(this.filter)}">` : `<span class="sc-muted" style="flex:1">${h(t(`Start.TabHint.${this.tab}`))}</span>`}
+        ${list.length ? `${btn("all", t("Start.All"), {}, { cls: "ghost" })}${btn("none", t("Start.None"), {}, { cls: "ghost" })}` : ""}</div>
+      <div class="sc-group-list sc-picklist">${rows || `<div class="sc-muted">${h(t(`Start.Empty.${this.tab}`))}</div>`}</div>
+      <div class="sc-next ${n ? "" : "calm"}" style="margin:12px 0 0"><span class="sc-dot" aria-hidden="true">${n}</span><span class="sc-next-text">${n ? `<strong>${h(t("Start.Count", { n }))}:</strong> ${h(chosen.join(", "))}` : h(t("Start.NoneYet"))}</span></div>
+      <p class="sc-muted" style="margin-top:8px">${h(t("Start.Hint"))}</p>
+      <div class="sc-footer">${btn("preview", t("Start.Preview"), {}, { disabled: !n })}<span class="sc-spacer"></span>${btn("create", t("Start.Prepare"), {}, { disabled: !n })} ${btn("startNow", t("Start.StartNow"), {}, { cls: "primary", disabled: !n })}</div>
+    </div>`;
   }
 
   bind() {

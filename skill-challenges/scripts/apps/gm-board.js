@@ -10,6 +10,7 @@ import { labels, participantFrom } from "../foundry/adapter.js";
 import { candidateChatRolls } from "../foundry/rolls.js";
 import { describeKey } from "../core/projection.js";
 import { allActions, findAction } from "../core/schema.js";
+import { inWindow } from "../core/engine.js";
 import { tierLabel, previewBands } from "../core/tiers.js";
 import { recaps, publishPlayerRecap, gmReportJournal, downloadText } from "../foundry/chat.js";
 import { PendingApp } from "./pending.js";
@@ -59,172 +60,338 @@ export class GMBoard extends ScApp {
     const v = this.view?.gm;
     if (!v) return `<div class="sc-empty">${h(t("Board.Loading"))}</div>`;
     const run = v.run;
-    return `<div class="sc-gm-grid">
-      <div class="sc-col sc-scroll">
+    return `<div class="sc-gm-wrap">
+      <div class="sc-gm-top">
         ${this.headerHTML(run, v)}
-        ${this.queueHTML(run, v)}
-        ${this.blockersHTML(run, v)}
-        ${this.checksHTML(run)}
-        ${this.actionsHTML(run, v)}
+        ${this.timelineHTML(run)}
+        ${this.nextStepHTML(run, v)}
+        ${run.ending ? `<div class="sc-ending"><h3>${h(t("GM.Ending"))}</h3><strong>${h(run.ending.name)}</strong> — ${h(run.ending.playerText)}</div>` : ""}
       </div>
-      <div class="sc-col sc-side sc-scroll">
-        ${this.partyHTML(run, v)}
-        ${this.dicePanel(run)}
-        ${this.quickAddHTML(run)}
-        ${this.consequencesHTML(run)}
-        ${run.status === "resolved" ? this.recapPanel(run) : ""}
-        ${this.logHTML(run)}
+      <div class="sc-gm-grid">
+        <div class="sc-col">
+          ${this.partyHTML(run, v)}
+          ${this.dicePanel(run)}
+          ${this.statsHTML(run)}
+          ${this.quickAddHTML(run)}
+          ${this.logHTML(run)}
+        </div>
+        <div class="sc-col">
+          ${this.blockersHTML(run, v)}
+          ${this.checksHTML(run)}
+          ${this.actionsHTML(run, v)}
+        </div>
+        <div class="sc-col sc-inbox">
+          ${this.queueHTML(run, v)}
+          ${this.consequencesHTML(run)}
+          ${run.status === "resolved" ? this.recapPanel(run) : ""}
+        </div>
       </div>
     </div>`;
   }
 
+  phaseLabel(run) {
+    return run.phase === "preparation" ? t("Phase.Preparation") : run.phase === "resolution" ? t("Phase.Resolution") : run.phase === "consequences" ? t("Phase.Consequences") : run.status === "prepared" ? t("Phase.NotStarted") : t("Phase.Round", { round: run.round, of: run.def.rounds.openEnded ? "∞" : run.def.rounds.count });
+  }
+
   headerHTML(run, v) {
-    const phase = run.phase === "preparation" ? t("Phase.Preparation") : run.phase === "resolution" ? t("Phase.Resolution") : run.phase === "consequences" ? t("Phase.Consequences") : run.status === "prepared" ? t("Phase.NotStarted") : t("Phase.Round", { round: run.round, of: run.def.rounds.openEnded ? "∞" : run.def.rounds.count });
-    const b = [];
-    if (run.status === "prepared") b.push(btn("start", t("GM.Start"), {}, { cls: "primary" }));
-    if (run.status === "active" && run.phase === "preparation") b.push(btn("beginRounds", t("GM.BeginRounds"), {}, { cls: "primary" }));
-    if (run.status === "active" && run.phase === "actions") b.push(btn("openConsequences", t("GM.OpenConsequences")));
-    if (run.status === "active" && run.phase === "consequences") b.push(btn("returnToActions", t("GM.ReturnToActions")));
-    if (run.status === "active" && ["actions", "consequences"].includes(run.phase)) b.push(btn("previewClose", t("GM.PreviewClose"), {}, { cls: "primary", title: t("GM.PreviewCloseHint") }));
-    if (run.status === "active") b.push(btn("pause", t("GM.Pause")));
-    if (run.status === "paused") b.push(btn("resume", t("GM.Resume"), {}, { cls: "primary" }));
-    if (["active", "paused"].includes(run.status)) b.push(btn("endEarly", t("GM.EndEarly")));
-    b.push(btn("partyRest", t("GM.PartyRest"), {}, { title: t("GM.PartyRestHint") }));
-    b.push(btn("undo", t("GM.Undo"), {}, { disabled: !run.undo?.length }));
-    b.push(btn("actAs", t("GM.ActAs"), {}, { title: t("GM.ActAsHint"), disabled: run.status === "prepared" }));
-    b.push(btn("playerView", t("GM.PlayerView")));
-    b.push(btn("pending", t("GM.Pending")));
-    b.push(btn("combatMode", run.combat.mode === "pause" ? t("GM.CombatPause") : t("GM.CombatAlongside"), {}, { title: t("GM.CombatModeHint") }));
-    if (run.status === "resolved") b.push(btn("archive", t("GM.Archive")));
-    return `<section class="sc-head"><h2>${h(run.name)}</h2><div class="sc-phase">${h(phase)} · ${badge(t(`Status.${run.status}`))} · ${h(t("GM.StillToAct", { n: v.stillToAct }))}</div>
-      <div class="sc-toolbar">${b.join(" ")}</div>
-      ${run.ending ? `<div class="sc-ending"><strong>${h(run.ending.name)}</strong> — ${h(run.ending.playerText)}</div>` : ""}</section>`;
+    const acted = run.order.length - this.toAct(run, v).length;
+    // the one primary button: whatever moves the challenge forward next
+    let primary = "";
+    if (run.status === "prepared") primary = btn("start", t("GM.Start"), {}, { cls: "primary" });
+    else if (run.status === "paused") primary = btn("resume", t("GM.Resume"), {}, { cls: "primary" });
+    else if (run.status === "active" && run.phase === "preparation") primary = btn("beginRounds", t("GM.BeginRounds"), {}, { cls: "primary" });
+    else if (run.status === "active" && ["actions", "consequences"].includes(run.phase)) primary = btn("previewClose", t("GM.CloseRoundN", { round: run.round }), {}, { cls: "primary", title: t("GM.PreviewCloseHint") });
+    else if (run.status === "resolved") primary = btn("archive", t("GM.Archive"), {}, { cls: "primary" });
+    const main = [
+      run.status === "active" ? btn("pause", t("GM.Pause")) : "",
+      btn("actAs", t("GM.ActAs"), {}, { title: t("GM.ActAsHint"), disabled: run.status === "prepared" }),
+      btn("playerView", t("GM.PlayerView")),
+      primary
+    ].join(" ");
+    const more = [
+      run.status === "active" && run.phase === "actions" ? btn("openConsequences", t("GM.OpenConsequences"), {}, { cls: "ghost" }) : "",
+      run.status === "active" && run.phase === "consequences" ? btn("returnToActions", t("GM.ReturnToActions"), {}, { cls: "ghost" }) : "",
+      ["active", "paused"].includes(run.status) ? btn("endEarly", t("GM.EndEarly"), {}, { cls: "ghost" }) : "",
+      btn("undo", t("GM.Undo"), {}, { cls: "ghost", disabled: !run.undo?.length }),
+      btn("partyRest", t("GM.PartyRest"), {}, { cls: "ghost", title: t("GM.PartyRestHint") }),
+      btn("pending", t("GM.Pending"), {}, { cls: "ghost" }),
+      btn("combatMode", run.combat.mode === "pause" ? t("GM.CombatPause") : t("GM.CombatAlongside"), {}, { cls: "ghost", title: t("GM.CombatModeHint") })
+    ].join("");
+    const sub = [this.phaseLabel(run), run.status !== "active" ? t(`Status.${run.status}`) : "", ["actions", "preparation", "consequences"].includes(run.phase) && run.status === "active" ? t("GM.HaveActed", { n: acted, of: run.order.length }) : ""].filter(Boolean).join(" · ");
+    return `<div class="sc-head"><div class="sc-titles"><h2>${h(run.name)}</h2><span class="sc-sub">${h(sub)}</span></div>
+      <div class="sc-toolbar">${main}</div></div>
+      <div class="sc-tools2">${more}</div>`;
+  }
+
+  /** Rounds across the top: what is open in each, deadlines marked, the current round highlighted. */
+  timelineHTML(run) {
+    const R = run.def.rounds.openEnded ? Math.max(run.round + 1, 3, ...allActions(run.def).map(a => a.deadline ?? 0)) : run.def.rounds.count;
+    const short = n => (n.length > 26 ? `${n.slice(0, 25)}…` : n);
+    const cells = [];
+    if (run.def.phases.preparation.enabled && run.def.preparations.length) {
+      const now = run.phase === "preparation";
+      const done = run.def.preparations.filter(a => run.actions[a.id]?.resolved).length;
+      cells.push(`<div class="sc-tl ${now ? "now" : run.round > 0 ? "past" : ""}"><b>${h(t("Phase.Preparation"))}${now ? ` · ${h(t("GM.Now"))}` : ""}</b><span>${done ? `<span class="done">✓</span> ${h(t("GM.PrepDone", { n: done }))}` : h(t("GM.PrepCount", { n: run.def.preparations.length }))}</span></div>`);
+    }
+    for (let r = 1; r <= R; r++) {
+      const now = run.round === r && run.phase !== "preparation" && run.status !== "resolved";
+      const items = run.def.actions.filter(a => inWindow(a, r)).map(a => {
+        const st = run.actions[a.id];
+        const mark = st?.resolved ? `<span class="done">✓</span>` : a.deadline === r ? `<span class="dl">◆</span>` : "";
+        return `${h(short(a.name))}${mark ? ` ${mark}` : ""}`;
+      });
+      cells.push(`<div class="sc-tl ${now ? "now" : run.round > r ? "past" : ""}" title="${h(run.def.actions.filter(a => inWindow(a, r)).map(a => a.name + (a.deadline === r ? " ◆" : "")).join("\n"))}"><b>${h(t("GM.RoundN", { round: r }))}${now ? ` · ${h(t("GM.Now"))}` : ""}</b><span>${items.join(" · ") || "—"}</span></div>`);
+    }
+    cells.push(`<div class="sc-tl ${run.status === "resolved" ? "now" : ""}"><b>${h(t("GM.Ending"))}</b><span>${run.ending ? h(run.ending.name) : h(t("GM.EndingsPossible", { n: run.def.endings.length }))}</span></div>`);
+    return `<div class="sc-timeline" role="list" aria-label="${h(t("GM.Timeline"))}">${cells.join("")}</div>`;
+  }
+
+  /** Guided next step: the single most useful thing for the GM to do now. */
+  toAct(run, v) {
+    const busy = new Set(Object.values(run.checks).filter(c => c.type !== "save" && ["declared", "contested", "frozen", "rolled", "held"].includes(c.status)).map(c => c.pid));
+    return run.order.filter(p => v.who.find(w => w.pid === p)?.canAct && run.participants[p].readiness !== "passed" && !busy.has(p));
+  }
+
+  nextStepHTML(run, v) {
+    const names = pids => pids.map(p => this.name(p)).join(", ");
+    const toAct = this.toAct(run, v);
+    let text, button = "", calm = false;
+    if (run.status === "prepared") { text = t("Next.Prepared"); button = btn("start", t("GM.Start"), {}, { cls: "primary" }); }
+    else if (run.status === "paused") { text = t("Next.Paused"); calm = true; }
+    else if (run.status === "resolved") { text = t("Next.Resolved"); calm = true; }
+    else if (run.status === "archived") { text = t("Next.Archived"); calm = true; }
+    else if (v.pendingGM.length) {
+      text = t("Next.Inbox", { what: this.describeQueue(run, v.pendingGM[0]), n: v.pendingGM.length });
+      if (toAct.length) text += " " + t("Next.ThenWaiting", { names: names(toAct) });
+      button = btn("focusInbox", t("Next.ShowMe"), {}, { cls: "primary" });
+    } else if (v.blockers.length && !toAct.length) { text = t("Next.Blocked", { name: v.blockers[0].name }); }
+    else {
+      const rolling = Object.values(run.checks).filter(c => ["frozen", "declared"].includes(c.status) && c.type !== "save");
+      if (rolling.length) text = t("Next.Rolling", { names: [...new Set(rolling.map(c => this.name(c.pid)))].join(", ") });
+      else if (toAct.length) text = t("Next.Waiting", { names: names(toAct) });
+      else if (run.phase === "preparation") { text = t("Next.PrepDone"); button = btn("beginRounds", t("GM.BeginRounds"), {}, { cls: "primary" }); }
+      else { text = t("Next.Close", { round: run.round }); button = btn("previewClose", t("GM.CloseRoundN", { round: run.round }), {}, { cls: "primary" }); }
+      calm = !button && !toAct.length;
+    }
+    return `<div class="sc-next ${calm ? "calm" : ""}" role="status"><span class="sc-dot" aria-hidden="true">${calm ? "·" : "!"}</span><span class="sc-next-text"><strong>${h(t("Next.Label"))}</strong> ${h(text)}</span>${button}</div>`;
+  }
+
+  describeQueue(run, q) {
+    const act = id => findAction(run.def, id)?.name ?? "";
+    switch (q.kind) {
+      case "contest": return t("Next.Q.contest", { action: act(run.checks[q.checkId]?.actionId) });
+      case "proposal": return t("Next.Q.proposal", { name: this.name(q.pid) });
+      case "confirm": return t("Next.Q.confirm", { name: run.occurrences[q.occurrenceId]?.name ?? "" });
+      case "saves": return t("Next.Q.saves", { name: run.occurrences[q.occurrenceId]?.name ?? "" });
+      case "chooseEnding": return t("Next.Q.chooseEnding");
+      default: return t(`Next.Q.other`);
+    }
+  }
+
+  /** Status of one participant, in words, for the party list. */
+  personStatus(run, w) {
+    const pid = w.pid;
+    const checks = Object.values(run.checks).filter(c => c.pid === pid && c.type !== "save");
+    const open = checks.find(c => ["declared", "contested", "frozen", "rolled", "held"].includes(c.status));
+    const owes = Object.values(run.occurrences).some(o => o.status === "awaiting-saves" && o.saves?.[pid] && o.saves[pid].status !== "done");
+    const aiding = Object.values(run.checks).find(c => c.status !== "complete" && c.aid?.some(a => a.pid === pid && a.status === "reserved"));
+    if (owes) return { pill: t("GM.Pill.OwesSave"), cls: "todo", detail: t("GM.Detail.OwesSave") };
+    if (open) return { pill: open.status === "frozen" ? t("GM.Pill.Rolling") : open.status === "contested" ? t("GM.Pill.Contested") : t("GM.Pill.Declared"), cls: "todo", detail: findAction(run.def, open.actionId)?.name ?? "" };
+    if (aiding) return { pill: t("GM.Pill.Aiding"), cls: "info", detail: t("GM.Detail.Aiding", { name: this.name(aiding.pid) }) };
+    if (w.readiness === "passed") return { pill: t("Board.Passed"), cls: "", detail: t("GM.Detail.Passed") };
+    if (w.readiness === "waiting") return { pill: t("Board.Waiting2"), cls: "", detail: t("GM.Detail.Waiting") };
+    if (w.canAct) return { pill: t("GM.Pill.ToAct"), cls: "todo", detail: w.canAid ? t("GM.Detail.ActAid") : t("GM.Detail.Act") };
+    const last = checks.filter(c => c.status === "complete").at(-1);
+    return { pill: t("GM.Pill.Done"), cls: "ok", detail: last ? `${findAction(run.def, last.actionId)?.name ?? ""} · ${tierLabel(run.def, last.result?.tier)}` : "" };
   }
 
   queueHTML(run, v) {
-    if (!v.pendingGM.length) return `<section class="sc-queue"><h3>${h(t("GM.Queue"))}</h3><p class="sc-muted">${h(t("GM.QueueEmpty"))}</p></section>`;
+    const head = `<h3 style="display:flex;align-items:center;gap:8px"><span style="flex:1">${h(t("GM.Queue"))}</span>${v.pendingGM.length ? `<span class="sc-count">${v.pendingGM.length}</span>` : ""}</h3>`;
+    if (!v.pendingGM.length) return `<section class="sc-queue">${head}<div class="sc-inbox-item"><span class="sc-muted">${h(t("GM.QueueEmpty"))}</span></div></section>`;
+    const item = (eyebrow, body, { accent = false } = {}) => `<div class="sc-inbox-item ${accent ? "accent" : ""}"><span class="sc-eyebrow ${accent ? "accent" : ""}">${h(eyebrow)}</span>${body}</div>`;
     const items = v.pendingGM.map(q => {
       switch (q.kind) {
         case "contest": {
           const c = run.checks[q.checkId];
-          return `<li>${badge(t("GM.Contest"), "warn")} ${h(findAction(run.def, c.actionId)?.name)}: ${h(this.name(c.pid))} ${btn("contestWin", t("GM.ChooseLead"), { check: c.id })} ${btn("releaseClaim", t("GM.Release"), { check: c.id })}</li>`;
+          return item(t("GM.Contest"), `<div>${h(findAction(run.def, c.actionId)?.name)}: <strong>${h(this.name(c.pid))}</strong></div><div class="sc-row">${btn("contestWin", t("GM.ChooseLead"), { check: c.id }, { cls: "primary" })} ${btn("releaseClaim", t("GM.Release"), { check: c.id })}</div>`, { accent: true });
         }
-        case "held": return `<li>${badge(t("GM.Held"), "info")} ${h(this.name(q.pid))} ${btn("finalizeFor", t("Board.Finalize"), { check: q.checkId })}</li>`;
-        case "poolConflict": return `<li>${badge(t("GM.PoolConflict"), "warn")} ${q.checks.map(cid => btn("allocate", t("GM.GiveDieTo", { name: this.name(run.checks[cid].pid) }), { check: cid })).join(" ")}</li>`;
-        case "proposal": {
-          const p = run.proposals[q.proposalId];
-          const act = p.actionId ? findAction(run.def, p.actionId)?.name : "";
-          const ap = p.approach ? `${p.approach.kind}:${p.approach.key}` : "";
-          return `<li class="sc-proposal">${badge(t(`Proposal.${p.kind === "newAction" ? "NewAction" : p.kind === "resource" ? "Resource" : p.kind === "retry" ? "Retry" : "Approach"}`), "info")} <strong>${h(this.name(p.pid))}</strong>${act ? ` → ${h(act)}` : ""} ${ap ? `(${h(ap)})` : ""} ${p.resource ? `[${h(p.resource)}]` : ""}: “${h(p.text)}” ${p.matchesHidden ? badge(t("GM.MatchesHidden", { id: p.matchesHidden }), "warn") : ""}
-            <div class="sc-row">${btn("ruleApproach", t("GM.AcceptApproach"), { p: p.id })} ${btn("ruleNewAction", t("GM.AsNewAction"), { p: p.id })} ${btn("ruleRetry", t("GM.AsRetry"), { p: p.id })} ${btn("ruleAuto", t("GM.AutoSuccess"), { p: p.id })} ${btn("ruleDecline", t("GM.Decline"), { p: p.id })}</div></li>`;
+        case "held": return item(t("GM.Held"), `<div>${h(this.name(q.pid))}</div><div class="sc-row">${btn("finalizeFor", t("Board.Finalize"), { check: q.checkId }, { cls: "primary" })}</div>`);
+        case "poolConflict": return item(t("GM.PoolConflict"), `<div class="sc-row">${q.checks.map(cid => btn("allocate", t("GM.GiveDieTo", { name: this.name(run.checks[cid].pid) }), { check: cid })).join(" ")}</div>`, { accent: true });
+        case "proposal": return this.proposalCard(run, run.proposals[q.proposalId], item);
+        case "partyCost": { const c = run.costs[q.costId]; return item(t("GM.PartyCost"), `<div>${h(c.label)}</div><div class="sc-row">${btn("costGM", t("GM.PartyConsents"), { cost: c.id, accept: 1 }, { cls: "primary" })} ${btn("costGM", t("GM.PartyDeclines"), { cost: c.id, accept: 0 })}</div>`, { accent: true }); }
+        case "unmetCost": { const c = run.costs[q.costId]; return item(t("GM.UnmetCost"), `<div>${h(c.label)}: ${h(c.unmetReason ?? "")}</div>`); }
+        case "confirm": {
+          const o = run.occurrences[q.occurrenceId];
+          const saves = Object.entries(o.saves ?? {}).map(([pid, s]) => `${h(this.name(pid))} ${s.total ?? "—"} ${s.success ? "✓" : "✗"}`).join(" · ");
+          const rows = Object.values(o.deliveries ?? {}).filter(d => d.status === "planned").map(d => `<div class="sc-delivery"><span>${h(d.label)}</span></div>`).join("");
+          return item(`${t("GM.Consequence")} · ${o.name}`, `${saves ? `<div class="sc-muted">${saves}</div>` : ""}${rows}<div class="sc-row">${btn("confirmOcc", t("GM.ReviewApply"), { occ: o.id }, { cls: "primary" })} ${btn("waive", t("GM.Waive"), { occ: o.id }, { cls: "ghost" })}</div>`, { accent: true });
         }
-        case "partyCost": { const c = run.costs[q.costId]; return `<li>${badge(t("GM.PartyCost"), "warn")} ${h(c.label)} ${btn("costGM", t("GM.PartyConsents"), { cost: c.id, accept: 1 })} ${btn("costGM", t("GM.PartyDeclines"), { cost: c.id, accept: 0 })}</li>`; }
-        case "unmetCost": { const c = run.costs[q.costId]; return `<li>${badge(t("GM.UnmetCost"), "warn")} ${h(c.label)}: ${h(c.unmetReason ?? "")}</li>`; }
-        case "confirm": { const o = run.occurrences[q.occurrenceId]; return `<li>${badge(t("GM.Confirm"), "warn")} ${h(o.name)} ${btn("confirmOcc", t("GM.ReviewApply"), { occ: o.id }, { cls: "primary" })}</li>`; }
-        case "saves": { const o = run.occurrences[q.occurrenceId]; return `<li>${badge(t("GM.SavesPending"), "info")} ${h(o.name)}: ${q.pending.map(p => `${h(this.name(p))} ${btn("gmSave", t("GM.RollFor"), { occ: o.id, pid: p })} ${btn("gmSaveManual", t("GM.EnterTotal"), { occ: o.id, pid: p })}`).join(" · ")}</li>`; }
-        case "unmetLoss": { const o = run.occurrences[q.occurrenceId]; return `<li>${badge(t("GM.UnmetLoss"), "warn")} ${h(o.name)} ${btn("waive", t("GM.Waive"), { occ: o.id })}</li>`; }
-        case "reconcile": { const o = run.occurrences[q.occurrenceId]; return `<li>${badge(t("GM.Reconcile"), "warn")} ${h(o.name)} ${btn("reconcileOcc", t("GM.ReviewApply"), { occ: o.id })}</li>`; }
-        case "groupAdjudication": return `<li>${badge(t("GM.GroupNeedsYou"), "warn")} ${["failure", "partial", "success"].map(k => btn("adjudicate", tierLabel(run.def, k), { group: q.groupId, tier: k })).join(" ")}</li>`;
-        case "chooseEnding": return `<li>${badge(t("GM.ChooseEnding"), "warn")} ${q.candidates.map(id => btn("chooseEnding", run.def.endings.find(e => e.id === id)?.name ?? id, { ending: id }, { cls: "primary" })).join(" ")}</li>`;
-        case "cycle": return `<li>${badge(t("GM.Cycle"), "warn")} ${h(q.cycles.map(c => c.chain.join(" → ")).join("; "))} ${btn("clearCycle", t("GM.Acknowledge"))}</li>`;
-        case "reminder": return `<li>${badge(t("GM.Reminder"), "info")} ${h(q.challenge)}: ${h(q.adjustment)} ${btn("handleReminder", t("GM.MarkHandled"), { reminder: q.reminderId })}</li>`;
+        case "saves": { const o = run.occurrences[q.occurrenceId]; return item(`${t("GM.SavesPending")} · ${o.name}`, q.pending.map(p => `<div class="sc-row"><span style="flex:1">${h(this.name(p))}</span>${btn("gmSave", t("GM.RollFor"), { occ: o.id, pid: p })} ${btn("gmSaveManual", t("GM.EnterTotal"), { occ: o.id, pid: p }, { cls: "ghost" })}</div>`).join("")); }
+        case "unmetLoss": { const o = run.occurrences[q.occurrenceId]; return item(t("GM.UnmetLoss"), `<div>${h(o.name)}</div><div class="sc-row">${btn("waive", t("GM.Waive"), { occ: o.id })}</div>`); }
+        case "reconcile": { const o = run.occurrences[q.occurrenceId]; return item(t("GM.Reconcile"), `<div>${h(o.name)}</div><div class="sc-row">${btn("reconcileOcc", t("GM.ReviewApply"), { occ: o.id }, { cls: "primary" })}</div>`, { accent: true }); }
+        case "groupAdjudication": return item(t("GM.GroupNeedsYou"), `<div class="sc-row">${["failure", "partial", "success"].map(k => btn("adjudicate", tierLabel(run.def, k), { group: q.groupId, tier: k })).join(" ")}</div>`, { accent: true });
+        case "chooseEnding": return item(t("GM.ChooseEnding"), `<div class="sc-row">${q.candidates.map(id => btn("chooseEnding", run.def.endings.find(e => e.id === id)?.name ?? id, { ending: id }, { cls: "primary" })).join(" ")}</div>`, { accent: true });
+        case "cycle": return item(t("GM.Cycle"), `<div>${h(q.cycles.map(c => c.chain.join(" → ")).join("; "))}</div><div class="sc-row">${btn("clearCycle", t("GM.Acknowledge"))}</div>`);
+        case "reminder": return item(t("GM.Reminder"), `<div>${h(q.challenge)}: ${h(q.adjustment)}</div><div class="sc-row">${btn("handleReminder", t("GM.MarkHandled"), { reminder: q.reminderId })}</div>`);
         default: return "";
       }
     }).join("");
-    return `<section class="sc-queue"><h3>${h(t("GM.Queue"))}</h3><ul>${items}</ul></section>`;
+    return `<section class="sc-queue">${head}${items}</section>`;
+  }
+
+  /** A proposal answered right on the card: scope, who learns it and DCs inline, then Accept. */
+  proposalCard(run, p, item) {
+    const act = p.actionId ? findAction(run.def, p.actionId)?.name : "";
+    const L = labels();
+    const apl = p.approach ? (p.approach.kind === "skill" ? L.skills[p.approach.key] : p.approach.kind === "tool" ? L.tools[p.approach.key] : L.abilities[p.approach.key]) ?? p.approach.key : "";
+    const kind = t(`Proposal.${p.kind === "newAction" ? "NewAction" : p.kind === "resource" ? "Resource" : p.kind === "retry" ? "Retry" : "Approach"}`);
+    const inline = p.kind === "approach" ? `<div data-pform="${h(p.id)}" class="sc-stack">
+        <div class="sc-segmented" role="radiogroup" aria-label="${h(t("GM.Scope"))}" style="margin:0">
+          <label><input type="radio" name="scope-${h(p.id)}" value="attempt" checked> ${h(t("GM.ScopeAttemptShort"))}</label>
+          <label><input type="radio" name="scope-${h(p.id)}" value="run"> ${h(t("GM.ScopeRunShort"))}</label></div>
+        ${p.matchesHidden ? `<span class="sc-muted">${h(t("GM.MatchesHiddenDCs"))}</span>` : `<div class="sc-row" style="margin:0"><label class="sc-f" style="flex:1">${h(t("Board.PartialDC"))}<input type="number" name="pa-${h(p.id)}" placeholder="${h(run.def.defaults.dcs.partial)}" style="width:100%"></label><label class="sc-f" style="flex:1">${h(t("Board.SuccessDC"))}<input type="number" name="su-${h(p.id)}" placeholder="${h(run.def.defaults.dcs.success)}" style="width:100%"></label></div>`}
+        <details><summary>${h(t("GM.RevealToWho", { name: this.name(p.pid) }))}</summary>${run.order.map(x => `<label class="sc-checkbox"><input type="checkbox" name="rv-${h(p.id)}" value="${h(x)}" ${x === p.pid ? "checked" : ""}> ${h(this.name(x))}</label>`).join("")}</details>
+      </div>` : "";
+    const buttons = p.kind === "approach"
+      ? `${btn("ruleApproach", t("GM.Accept"), { p: p.id }, { cls: "primary" })} ${btn("ruleNewAction", t("GM.AsNewAction"), { p: p.id }, { cls: "ghost" })} ${btn("ruleRetry", t("GM.AsRetry"), { p: p.id }, { cls: "ghost" })} ${btn("ruleAuto", t("GM.AutoSuccess"), { p: p.id }, { cls: "ghost" })} ${btn("ruleDecline", t("GM.Decline"), { p: p.id }, { cls: "ghost danger" })}`
+      : `${btn("ruleNewAction", t("GM.AsNewAction"), { p: p.id }, { cls: "primary" })} ${btn("ruleApproach", t("GM.AcceptApproach"), { p: p.id }, { cls: "ghost" })} ${btn("ruleRetry", t("GM.AsRetry"), { p: p.id }, { cls: "ghost" })} ${btn("ruleAuto", t("GM.AutoSuccess"), { p: p.id }, { cls: "ghost" })} ${btn("ruleDecline", t("GM.Decline"), { p: p.id }, { cls: "ghost danger" })}`;
+    return item(`${kind} · ${this.name(p.pid)}${act ? ` · ${act}` : ""}`, `<div class="sc-quote">“${h(p.text)}”${apl ? ` ${h(t("GM.WantsToUse"))} <strong>${h(apl)}</strong>.` : ""}${p.resource ? ` <span class="sc-badge">${h(p.resource)}</span>` : ""}</div>
+      ${p.matchesHidden ? `<span class="sc-badge warn">${h(t("GM.MatchesHidden", { id: p.matchesHidden }))}</span>` : ""}
+      ${inline}<div class="sc-row">${buttons}</div>`, { accent: true });
   }
 
   blockersHTML(run, v) {
-    if (!v.blockers.length) return "";
-    return `<section class="sc-blockers"><h3>${h(t("GM.Blocked"))}</h3>${v.blockers.map(b => `<div><strong>${h(b.name)}</strong>: ${h(b.reason)}<br>${h(t("GM.WithActions"))}: ${b.withActions.map(x => h(x.name)).join(", ") || "—"}</div>`).join("")}
+    // only once it actually holds the round: everyone has acted or passed and it is still open
+    if (!v.blockers.length || this.toAct(run, v).length) return "";
+    return `<section class="sc-blockers"><h3>${h(t("GM.Blocked"))}</h3><div class="sc-card accent">${v.blockers.map(b => `<div><strong>${h(b.name)}</strong>: ${h(b.reason)}<div class="sc-muted">${h(t("GM.WithActions"))}: ${b.withActions.map(x => h(x.name)).join(", ") || "—"}</div></div>`).join("")}
       <div class="sc-row">${v.rulings.fallbacks.map(f => btn("fallback", f.name, { fallback: f.id })).join(" ")}
       ${v.blockers.map(b => btn("narrative", t("GM.SettleNarrative", { name: b.name }), { "action-id": b.actionId })).join(" ")}
-      ${v.rulings.failureEndings.map(e => btn("failureEnding", t("GM.UseEnding", { name: e.name }), { ending: e.id })).join(" ")}</div></section>`;
+      ${v.rulings.failureEndings.map(e => btn("failureEnding", t("GM.UseEnding", { name: e.name }), { ending: e.id })).join(" ")}</div></div></section>`;
   }
 
   checksHTML(run) {
     const open = Object.values(run.checks).filter(c => ["declared", "contested", "frozen", "rolled", "held"].includes(c.status) && c.type !== "save");
     if (!open.length) return "";
     const awards = run.awards.filter(a => a.status === "active" && a.kind === "bane");
+    const L = labels();
     return `<section class="sc-checks"><h3>${h(t("GM.OpenChecks"))}</h3>${open.map(c => {
       const a = findAction(run.def, c.actionId);
       const ap = a?.approaches.find(x => x.id === c.approachId);
-      const L = labels();
       const apl = ap ? (ap.kind === "skill" ? L.skills[ap.key] : ap.kind === "tool" ? L.tools[ap.key] : L.abilities[ap.key]) : "";
-      const bands = ap ? previewBands(run.def, a, ap).rows.map(r => `${r.label}: ${r.range}`).join(" · ") : "";
-      return `<div class="sc-check"><strong>${h(this.name(c.pid))}</strong> → ${h(a?.name)} (${h(apl)}, ${h(ABIL[c.ability] ?? "")}) ${badge(c.status)} ${c.visibility !== "public" ? badge(c.visibility, "warn") : ""} ${c.via ? `<em>${h(c.via)}</em>` : ""}
-        <div class="sc-muted">${h(bands)}</div>
-        <div>${c.aid.filter(x => x.status === "reserved").map(x => `${h(this.name(x.pid))} ${h(x.kind)} ${btn("veto", t("GM.Veto"), { check: c.id, pid: x.pid })}`).join(" · ")}</div>
+      const bands = ap ? previewBands(run.def, a, ap).rows.map(r => `${r.label} ${r.range}`).join(" · ") : "";
+      const aid = c.aid.filter(x => x.status === "reserved");
+      return `<div class="sc-check"><div class="sc-card-head"><span class="sc-card-title">${h(this.name(c.pid))} · ${h(a?.name)}</span>${badge(t(`CheckStatus.${c.status}`), c.status === "contested" ? "warn" : "todo")}${c.visibility !== "public" ? badge(c.visibility, "info") : ""}</div>
+        <div>${h(apl)} (${h(ABIL[c.ability] ?? "")})${c.via ? ` · <em>${h(c.via)}</em>` : ""}</div>
+        <div class="sc-bands">${h(bands)}</div>
+        ${aid.length ? `<div class="sc-row">${aid.map(x => `<span class="sc-chip">${h(t("GM.AidBy", { name: this.name(x.pid), kind: x.kind }))} ${btn("veto", t("GM.Veto"), { check: c.id, pid: x.pid }, { cls: "ghost danger" })}</span>`).join(" ")}</div>` : ""}
         <div class="sc-row">${awards.length && ["declared", "contested"].includes(c.status) ? `<select name="bane-${h(c.id)}">${awards.map(w => opt(w.id, `${w.owner === "gm" ? t("GM.GMPool") : this.name(w.owner)} (${w.count - w.spent})`)).join("")}</select> ${btn("bane", t("GM.AddBane"), { check: c.id })}` : ""}
           ${c.status === "declared" ? btn("rollFor", t("GM.RollFor"), { check: c.id }) : ""}
-          ${["declared", "frozen"].includes(c.status) ? btn("manualResult", t("GM.EnterTotal"), { check: c.id }, { title: t("GM.ManualHint") }) : ""}
-          ${["declared", "frozen"].includes(c.status) ? btn("chatResult", t("GM.AttachChat"), { check: c.id }) : ""}
-          ${!c.result ? btn("releaseClaim", t("GM.Release"), { check: c.id }) : ""}
-          ${c.status === "held" ? btn("finalizeFor", t("Board.Finalize"), { check: c.id }) : ""}</div></div>`;
+          ${["declared", "frozen"].includes(c.status) ? btn("manualResult", t("GM.EnterTotal"), { check: c.id }, { cls: "ghost", title: t("GM.ManualHint") }) : ""}
+          ${["declared", "frozen"].includes(c.status) ? btn("chatResult", t("GM.AttachChat"), { check: c.id }, { cls: "ghost" }) : ""}
+          ${!c.result ? btn("releaseClaim", t("GM.Release"), { check: c.id }, { cls: "ghost" }) : ""}
+          ${c.status === "held" ? btn("finalizeFor", t("Board.Finalize"), { check: c.id }, { cls: "primary" }) : ""}</div></div>`;
     }).join("")}</section>`;
   }
 
   actionsHTML(run, v) {
-    const rows = allActions(run.def).map(a => {
+    const L = labels();
+    const relevant = a => {
+      const st = run.actions[a.id];
+      if (this.showAll) return true;
+      if (run.phase === "preparation") return a.category === "preparation";
+      if (a.category === "preparation") return false;
+      return v.availability[a.id]?.ok || inWindow(a, run.round) || Object.values(run.checks).some(c => c.actionId === a.id && c.status !== "complete" && c.status !== "superseded") || (st && !st.resolved && a.deadline === run.round);
+    };
+    const list = allActions(run.def).filter(relevant);
+    const cards = list.map(a => {
       const st = run.actions[a.id];
       const av = v.availability[a.id];
-      const attempts = st.attempts.map(x => `${h(this.name(x.pid))} R${x.round}: ${x.total ?? "—"} ${h(tierLabel(run.def, x.tier))}${x.adjudicated ? " (GM)" : ""}`).join("; ");
+      const dueNow = a.deadline === run.round && !st.resolved && run.phase !== "preparation";
+      const state = st.resolved ? badge(t("Action.Resolved"), "ok") : st.expired ? badge(t("Action.Expired"), "muted") : dueNow ? badge(t("GM.DueNow"), "warn") : av.ok ? badge(t("Action.Open"), "info") : badge(av.reason, "muted");
+      const kind = `${t(`Category.${a.category}`)}${a.required ? ` · ${t("GM.Required")}` : ""}${a.category === "obstacle" && !a.passable ? ` · ${t("GM.Impassable")}` : ""}`;
+      const attempts = st.attempts.map(x => `${h(this.name(x.pid))} R${x.round}: ${x.total ?? "—"} ${h(tierLabel(run.def, x.tier))}${x.adjudicated ? " (GM)" : ""}`).join(" · ");
+      const chips = a.approaches.map(ap => {
+        const lab = ap.label ?? (ap.kind === "skill" ? L.skills[ap.key] : ap.kind === "tool" ? L.tools[ap.key] : L.abilities[ap.key]) ?? ap.key;
+        const rows = previewBands(run.def, a, ap).rows.filter(r => r.min != null && ["partial", "success"].includes(r.key)).map(r => r.min);
+        return `<span class="sc-chip">${h(lab)}${rows.length ? ` <span class="sc-muted">${rows.join(" / ")}</span>` : ""}${ap.hidden ? ` · ${h(t("GM.Hidden"))}` : ""}</span>`;
+      }).join("");
       const completed = Object.values(run.checks).filter(c => c.actionId === a.id && c.status === "complete");
-      return `<tr class="${av.ok ? "" : "closed"}"><td><strong>${h(a.name)}</strong>${a.hidden ? ` ${badge(t("GM.Hidden"), "warn")}` : ""}<div class="sc-muted">${h(t(`Category.${a.category}`))}${a.required ? ` · ${t("GM.Required")}` : ""}${a.category === "obstacle" && !a.passable ? ` · ${t("GM.Impassable")}` : ""}${a.deadline ? ` · ${t("Board.Deadline", { round: a.deadline })}` : ""}</div></td>
-        <td>${st.resolved ? badge(t("Action.Resolved"), "ok") : st.expired ? badge(t("Action.Expired"), "muted") : av.ok ? badge(t("Action.Open"), "info") : h(av.reason)}${a.stages > 1 ? ` ${st.stage}/${a.stages}` : ""}</td>
-        <td class="sc-muted">${attempts}</td>
-        <td>${btn("editDC", t("GM.EditDC"), { "action-id": a.id })} ${btn("revealAction", t("GM.Reveal"), { "action-id": a.id })} ${a.group && av.ok ? btn("startGroup", t("GM.StartGroup"), { "action-id": a.id }) : ""} ${!st.resolved ? btn("settle", t("GM.Settle"), { "action-id": a.id }) : ""} ${completed.map(c => btn("correct", t("GM.Correct", { name: this.name(c.pid) }), { check: c.id })).join(" ")}</td></tr>`;
+      return `<div class="sc-action ${av.ok || st.resolved ? "" : "closed"}">
+        <div class="sc-card-head"><span class="sc-card-title">${h(a.name)}</span>${a.hidden ? badge(t("GM.Hidden"), "info") : ""}${badge(kind)}${state}${a.stages > 1 ? badge(`${st.stage}/${a.stages}`) : ""}</div>
+        <div class="sc-muted">${attempts || (a.deadline ? h(t("Board.Deadline", { round: a.deadline })) : "")}</div>
+        <div class="sc-row">${chips}<span class="sc-spacer"></span>
+          ${btn("editDC", t("GM.EditDC"), { "action-id": a.id }, { cls: "ghost" })} ${btn("revealAction", t("GM.Reveal"), { "action-id": a.id }, { cls: "ghost" })} ${a.group && av.ok ? btn("startGroup", t("GM.StartGroup"), { "action-id": a.id }, { cls: "ghost" }) : ""} ${!st.resolved ? btn("settle", t("GM.Settle"), { "action-id": a.id }, { cls: "ghost" }) : ""} ${completed.map(c => btn("correct", t("GM.Correct", { name: this.name(c.pid) }), { check: c.id }, { cls: "ghost" })).join(" ")}</div>
+      </div>`;
     }).join("");
-    return `<section class="sc-actions-table"><h3>${h(t("GM.Actions"))}</h3><table><thead><tr><th>${h(t("GM.Action"))}</th><th>${h(t("GM.State"))}</th><th>${h(t("GM.Attempts"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-      ${run.def.tracks.length ? `<div class="sc-tracks">${run.def.tracks.map(tr => `<span class="sc-track">${h(tr.name)}: <strong>${run.tracks[tr.id]}</strong>${tr.max != null ? `/${tr.max}` : ""}${tr.visibility === "gm" ? " (GM)" : ""}</span>`).join(" ")}</div>` : ""}
-      <div class="sc-muted">${h(t("GM.Resources"))}: ${Object.entries(run.resources).map(([k, val]) => `${h(k)} ${val}`).join(", ")} · ${h(t("Board.Items"))}: ${run.items.filter(i => !i.lost).map(i => h(i.name)).join(", ") || "—"} · ${h(t("GM.Flags"))}: ${Object.entries(run.flags).map(([k, val]) => `${h(k)}=${h(val)}`).join(", ")}</div></section>`;
+    const title = this.showAll ? t("GM.AllActions") : run.phase === "preparation" ? t("Phase.Preparation") : t("GM.ThisRound");
+    return `<section class="sc-actions"><h3 style="display:flex;align-items:center"><span style="flex:1">${h(title)}</span>${btn("toggleAll", this.showAll ? t("GM.ShowThisRound") : t("GM.ShowAll"), {}, { cls: "ghost" })}</h3>
+      ${cards || `<div class="sc-card sc-muted">${h(t("GM.NothingOpen"))}</div>`}</section>`;
+  }
+
+  statsHTML(run) {
+    const tracks = run.def.tracks.map(tr => `<span class="sc-chip">${h(tr.name)} <strong>${run.tracks[tr.id]}</strong>${tr.max != null ? `/${tr.max}` : ""}${tr.visibility === "gm" ? " · GM" : ""}</span>`);
+    const res = Object.entries(run.resources).map(([k, val]) => `<span class="sc-chip">${h(k)} <strong>${val}</strong></span>`);
+    const items = run.items.filter(i => !i.lost).map(i => `<span class="sc-chip">${h(i.name)}</span>`);
+    const flags = Object.entries(run.flags).map(([k, val]) => `<span class="sc-chip">${h(k)} = ${h(val)}</span>`);
+    if (!tracks.length && !res.length && !items.length && !flags.length) return "";
+    return `<section class="sc-state"><h3>${h(t("GM.State"))}</h3><div class="sc-stats">${[...tracks, ...res, ...items, ...flags].join("")}</div></section>`;
   }
 
   partyHTML(run, v) {
-    return `<section class="sc-party"><h3>${h(t("GM.WhoCanAct"))}</h3><table>${v.who.map(p => `<tr><td>${h(p.name)}${p.condition !== "active" ? ` ${badge(t(`Condition.${p.condition}`), "warn")}` : ""}${!p.eligible ? ` ${badge(t("GM.Ineligible"), "warn")}` : ""}</td>
-      <td>${p.canAct ? "✔" : "✘"} ${h(t("GM.Main"))}</td><td>${p.canAid ? "✔" : "✘"} ${h(t("GM.AidShort"))}</td><td>${p.readiness === "passed" ? badge(t("Board.Passed"), "info") : p.readiness === "waiting" ? badge(t("Board.Waiting2"), "info") : ""}</td>
-      <td>${btn("rosterMenu", "…", { pid: p.pid }, { title: t("GM.RosterHint") })}</td></tr>`).join("")}</table>
-      <div class="sc-row">${btn("addParticipant", t("GM.AddSelected"), {}, { title: t("GM.AddSelectedHint") })} ${btn("associate", t("GM.AssociateToken"), {}, { title: t("GM.AssociateHint") })}</div></section>`;
+    const rows = v.who.map(w => {
+      const s = this.personStatus(run, w);
+      const p = run.participants[w.pid];
+      const img = p.actorUuid ? globalThis.fromUuidSync?.(p.actorUuid)?.img : null;
+      const avatar = img && !/mystery-man/.test(img) ? `<img src="${h(img)}" alt="">` : h((p.name ?? "?").slice(0, 1).toUpperCase());
+      return `<div class="sc-person"><span class="sc-avatar">${avatar}</span>
+        <div class="sc-who"><strong>${h(w.name)}</strong><span>${h(s.detail)}${w.condition !== "active" ? ` · ${h(t(`Condition.${w.condition}`))}` : ""}${!w.eligible ? ` · ${h(t("GM.Ineligible"))}` : ""}</span></div>
+        ${badge(s.pill, s.cls)} ${btn("rosterMenu", "⋯", { pid: w.pid }, { cls: "ghost", title: t("GM.RosterHint") })}</div>`;
+    }).join("");
+    return `<section class="sc-party"><h3>${h(t("GM.Party"))}</h3><div class="sc-group-list">${rows}</div>
+      <div class="sc-row">${btn("addParticipant", t("GM.AddSelected"), {}, { cls: "ghost", title: t("GM.AddSelectedHint") })} ${btn("associate", t("GM.AssociateToken"), {}, { cls: "ghost", title: t("GM.AssociateHint") })}</div></section>`;
   }
 
   dicePanel(run) {
     const active = run.awards.filter(a => a.status === "active");
-    return `<section class="sc-dice"><h3>${h(t("GM.Dice"))}</h3>
-      <ul>${active.map(a => `<li>${h(a.kind)} × ${a.count - a.spent} — ${h(a.owner === "party" ? t("Board.PartyPool") : a.owner === "gm" ? t("GM.GMPool") : this.name(a.owner))}${a.carryForward ? ` (${t("GM.Carry")})` : ""} <span class="sc-muted">${h(a.source)}</span></li>`).join("") || `<li class="sc-muted">—</li>`}</ul>
+    return `<section class="sc-dice"><h3>${h(t("GM.Dice"))}</h3><div class="sc-card">
+      ${active.map(a => `<div>${h(a.kind === "benefit" ? t("Board.Benefit") : a.kind === "bane" ? t("GM.Bane") : t("Board.Advantage"))} × ${a.count - a.spent} · ${h(a.owner === "party" ? t("Board.PartyPool") : a.owner === "gm" ? t("GM.GMPool") : this.name(a.owner))}${a.carryForward ? ` (${t("GM.Carry")})` : ""} <span class="sc-muted">${h(a.source)}</span></div>`).join("") || `<div class="sc-muted">${h(t("GM.NoDice"))}</div>`}
+      <details><summary>${h(t("GM.GrantDie"))}</summary>
       <div class="sc-row"><select name="g-kind">${opt("benefit", t("Board.Benefit"))}${opt("bane", t("GM.Bane"))}${opt("advantage", t("Board.Advantage"))}</select>
-      <select name="g-owner">${opt("party", t("Board.PartyPool"))}${opt("gm", t("GM.GMPool"))}${run.order.map(p => opt(p, this.name(p))).join("")}</select>
-      <input type="number" name="g-count" value="1" min="1" style="width:3em"> <label class="sc-check-inline"><input type="checkbox" name="g-carry"> ${h(t("GM.Carry"))}</label> ${btn("grant", t("GM.Grant"))}</div></section>`;
+      <select name="g-owner">${opt("party", t("Board.PartyPool"))}${opt("gm", t("GM.GMPool"))}${run.order.map(p => opt(p, this.name(p))).join("")}</select></div>
+      <div class="sc-row"><input type="number" name="g-count" value="1" min="1" style="width:4em" aria-label="${h(t("GM.Count"))}"> <label class="sc-check-inline"><input type="checkbox" name="g-carry"> ${h(t("GM.Carry"))}</label> ${btn("grant", t("GM.Grant"), {}, { cls: "primary" })}</div></details></div></section>`;
   }
 
   quickAddHTML(run) {
     const L = labels();
     const aps = [...Object.entries(L.skills).map(([k, l]) => opt(`skill:${k}`, l)), ...Object.entries(L.tools).map(([k, l]) => opt(`tool:${k}`, l)), ...Object.entries(L.abilities).map(([k, l]) => opt(`ability:${k}`, l))].join("");
-    return `<section class="sc-quick"><details><summary>${h(t("GM.QuickAdd"))}</summary>
-      <div class="sc-row"><input type="text" name="q-name" placeholder="${h(t("GM.Name"))}"> <select name="q-type">${["obstacle", "threat", "boon", "preparation", "consequence"].map(k => opt(k, t(`Category.${k}`))).join("")}</select></div>
+    return `<section class="sc-quick"><details><summary>${h(t("GM.QuickAdd"))}</summary><div class="sc-card">
+      <div class="sc-row"><input type="text" name="q-name" placeholder="${h(t("GM.Name"))}" style="flex:1"> <select name="q-type">${["obstacle", "threat", "boon", "preparation", "consequence"].map(k => opt(k, t(`Category.${k}`))).join("")}</select></div>
       <div class="sc-row"><select name="q-ap">${aps}</select> <input type="number" name="q-partial" placeholder="${h(t("GM.PartialDC"))} ${run.def.defaults.dcs.partial}" style="width:7em"> <input type="number" name="q-success" placeholder="${h(t("GM.SuccessDC"))} ${run.def.defaults.dcs.success}" style="width:7em"></div>
-      <div class="sc-row"><input type="text" name="q-effects" placeholder="${h(t("GM.EffectsPhrase"))}"> <label class="sc-check-inline"><input type="checkbox" name="q-hidden"> ${h(t("GM.Hidden"))}</label></div>
+      <div class="sc-row"><input type="text" name="q-effects" placeholder="${h(t("GM.EffectsPhrase"))}" style="flex:1"> <label class="sc-check-inline"><input type="checkbox" name="q-hidden"> ${h(t("GM.Hidden"))}</label></div>
       <div class="sc-row"><select name="q-scope">${opt("run", t("GM.ScopeRun"))}${opt("attempt", t("GM.ScopeAttempt"))}</select> ${btn("quickAdd", t("GM.Add"), {}, { cls: "primary" })}</div>
-      <p class="sc-muted">${h(t("GM.QuickAddHint"))}</p></details></section>`;
+      <p class="sc-muted">${h(t("GM.QuickAddHint"))}</p></div></details></section>`;
   }
 
   consequencesHTML(run) {
     const list = Object.values(run.occurrences);
     if (!list.length) return "";
-    return `<section class="sc-occ"><h3>${h(t("GM.Consequences"))}</h3><ul>${list.map(o => `<li>${h(o.name)} ${badge(o.status)} ${o.visibility !== "public" ? badge(o.visibility, "warn") : ""} <span class="sc-muted">${h(o.targets.map(x => x.name).join(", "))}${o.encounter ? ` · ${h(o.encounter)}` : ""}</span>
-      ${o.status === "awaiting-confirmation" || o.status === "partially-applied" ? btn("confirmOcc", t("GM.ReviewApply"), { occ: o.id }) : ""} ${o.status === "pending" ? btn("pending", t("GM.Bind")) : ""} ${!["applied", "waived", "expired"].includes(o.status) ? btn("waive", t("GM.Waive"), { occ: o.id }) : ""} ${o.visibility !== "public" ? btn("revealOcc", t("GM.Reveal"), { occ: o.id }) : ""}</li>`).join("")}</ul></section>`;
+    const cls = s => (s === "applied" ? "ok" : ["waived", "expired", "superseded"].includes(s) ? "muted" : "warn");
+    return `<section class="sc-occ"><h3>${h(t("GM.Consequences"))}</h3><div class="sc-group-list">${list.map(o => `<div><div class="sc-card-head" style="margin:0"><span class="sc-card-title" style="font-size:13px">${h(o.name)}</span>${badge(game.i18n.has(`SKILLCHALLENGES.OccStatus.${o.status}`) ? t(`OccStatus.${o.status}`) : o.status, cls(o.status))}${o.visibility !== "public" ? badge(o.visibility, "info") : ""}</div>
+      <div class="sc-muted">${h(o.targets.map(x => x.name).join(", "))}${o.encounter ? ` · ${h(o.encounter)}` : ""}</div>
+      <div class="sc-row" style="margin:4px 0 0">${o.status === "awaiting-confirmation" || o.status === "partially-applied" ? btn("confirmOcc", t("GM.ReviewApply"), { occ: o.id }, { cls: "primary" }) : ""} ${o.status === "pending" ? btn("pending", t("GM.Bind"), {}, { cls: "ghost" }) : ""} ${!["applied", "waived", "expired"].includes(o.status) ? btn("waive", t("GM.Waive"), { occ: o.id }, { cls: "ghost" }) : ""} ${o.visibility !== "public" ? btn("revealOcc", t("GM.Reveal"), { occ: o.id }, { cls: "ghost" }) : ""}</div></div>`).join("")}</div></section>`;
   }
 
   recapPanel(run) {
     const r = recaps(run);
-    return `<section class="sc-recap"><h3>${h(t("GM.Recap"))}</h3>
-      <label>${h(t("GM.PlayerRecap"))}<textarea name="recap-player" rows="8">${h(r.player)}</textarea></label>
-      <div class="sc-row">${btn("recapChat", t("GM.PostChat"))} ${btn("recapJournal", t("GM.PostJournal"))}</div>
-      <label>${h(t("GM.GMReport"))}<textarea name="recap-gm" rows="8">${h(r.gm)}</textarea></label>
-      <div class="sc-row">${btn("gmDownload", t("GM.Download"))} ${btn("gmJournal", t("GM.GMJournal"), {}, { title: t("GM.GMJournalHint") })} ${btn("exportRun", t("GM.ExportRun"))}</div></section>`;
+    return `<section class="sc-recap"><h3>${h(t("GM.Recap"))}</h3><div class="sc-card">
+      <label class="sc-f wide">${h(t("GM.PlayerRecap"))}<textarea name="recap-player" rows="7">${h(r.player)}</textarea></label>
+      <div class="sc-row">${btn("recapChat", t("GM.PostChat"), {}, { cls: "primary" })} ${btn("recapJournal", t("GM.PostJournal"))}</div>
+      <label class="sc-f wide">${h(t("GM.GMReport"))}<textarea name="recap-gm" rows="7">${h(r.gm)}</textarea></label>
+      <div class="sc-row">${btn("gmDownload", t("GM.Download"))} ${btn("gmJournal", t("GM.GMJournal"), {}, { title: t("GM.GMJournalHint") })} ${btn("exportRun", t("GM.ExportRun"), {}, { cls: "ghost" })}</div></div></section>`;
   }
 
   logHTML(run) {
-    return `<section class="sc-log"><details><summary>${h(t("Board.Log"))}</summary><ul>${run.log.slice(-80).reverse().map(e => `<li>${e.gmOnly ? "🔒 " : ""}R${e.round} ${h(e.type)} <span class="sc-muted">${h(JSON.stringify(e.data).slice(0, 140))}</span></li>`).join("")}</ul></details></section>`;
+    return `<section class="sc-log"><details><summary>${h(t("Board.Log"))}</summary><ul>${run.log.slice(-80).reverse().map(e => `<li>${e.gmOnly ? "🔒 " : ""}R${e.round} ${h(e.type)} <span>${h(JSON.stringify(e.data).slice(0, 140))}</span></li>`).join("")}</ul></details></section>`;
   }
 
   /* ------------------------------------------------------------ */
@@ -234,6 +401,14 @@ export class GMBoard extends ScApp {
     const d = el.dataset;
     switch (action) {
       case "start": return this.send({ type: "start" });
+      case "toggleAll": this.showAll = !this.showAll; return this.render();
+      case "focusInbox": {
+        const box = this.element.querySelector(".sc-inbox");
+        if (box) box.scrollTop = 0;
+        const first = box?.querySelector(".sc-inbox-item.accent, .sc-inbox-item");
+        first?.animate?.([{ boxShadow: "0 0 0 0 rgba(255,159,10,.6)" }, { boxShadow: "0 0 0 10px rgba(255,159,10,0)" }], { duration: 900 });
+        return first?.querySelector("button.primary")?.focus();
+      }
       case "beginRounds": return this.send({ type: "beginRounds" });
       case "openConsequences": return this.send({ type: "openConsequences" });
       case "returnToActions": return this.send({ type: "returnToActions" });
@@ -333,8 +508,18 @@ export class GMBoard extends ScApp {
         return this.send({ type: "ruleProposal", proposalId: d.p, decision: "retry", exception: !!exc, reason });
       }
       case "ruleApproach": {
-        // one dialog: scope, who learns it, and (for a new approach) its DCs
         const p = run.proposals[d.p];
+        // answered inline on the card: no dialog at all
+        const form = this.element.querySelector(`[data-pform="${d.p}"]`);
+        if (form) {
+          const num = n => { const v = form.querySelector(`[name="${n}-${d.p}"]`)?.value; return v ? Number(v) : null; };
+          const scope = form.querySelector(`input[name="scope-${d.p}"]:checked`)?.value ?? "attempt";
+          const reveal = [...form.querySelectorAll(`input[name="rv-${d.p}"]:checked`)].map(i => i.value);
+          const spec = p.approach ?? {};
+          const approach = p.matchesHidden ? undefined : { kind: spec.kind ?? "skill", key: spec.key ?? "ath", abilities: [], dcs: { partial: num("pa"), success: num("su") } };
+          return this.send({ type: "ruleProposal", proposalId: d.p, decision: "approach", scope, revealTo: reveal.length ? reveal : [p.pid], approach });
+        }
+        // otherwise one dialog: scope, who learns it, and (for a new approach) its DCs
         const who = run.order.map(x => `<label class="sc-checkbox"><input type="checkbox" name="reveal" value="${h(x)}" ${x === p.pid ? "checked" : ""}> ${h(this.name(x))}</label>`).join("");
         const dcs = p.matchesHidden ? `<p class="sc-muted">${h(t("GM.MatchesHiddenDCs"))}</p>` : `<div class="sc-row"><label class="sc-f"><span>${h(t("Board.PartialDC"))}</span><input type="number" name="partial" placeholder="${h(t("Editor.Inherit"))}"></label> <label class="sc-f"><span>${h(t("Board.SuccessDC"))}</span><input type="number" name="success" placeholder="${h(t("Editor.Inherit"))}"></label></div>`;
         const content = `<div class="skill-challenges sc-dialog">

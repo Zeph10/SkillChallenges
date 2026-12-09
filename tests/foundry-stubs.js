@@ -28,7 +28,7 @@ globalThis.CONFIG = {
   Dice: { randomUniform: Math.random }, ChatMessage: { modes: { public: {}, gm: {}, blind: {}, self: {} } }, queries: {}
 };
 globalThis.game = {
-  i18n: { localize: k => k, format: (k, d) => `${k} ${JSON.stringify(d)}` },
+  i18n: { localize: k => k, format: (k, d) => `${k} ${JSON.stringify(d)}`, has: () => false },
   user: { id: "gm1", isGM: true },
   users: { activeGM: { id: "gm1" }, filter: () => [], find: () => null, get: () => null },
   settings: { get: () => true, set: async () => {} },

@@ -1,5 +1,4 @@
-<div class="skill-challenges chat-card consequence">
-  <header><strong>{{name}}</strong></header>
-  {{#if text}}<p>{{text}}</p>{{/if}}
-  {{#if lines.length}}<ul>{{#each lines}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+<div class="skill-challenges sc-chat chat-card consequence">
+  <header><strong>{{name}}</strong>{{#if text}}<span>{{text}}</span>{{/if}}</header>
+  {{#if lines.length}}<div class="sc-chat-body">{{#each lines}}<div class="sc-delivery"><span>{{this}}</span></div>{{/each}}</div>{{/if}}
 </div>

@@ -50,7 +50,7 @@ void ("GM buttons:", show(board));
 const pb = PlayerBoard.open(res.runId, { pid: "f" }); await wait(); await wait();
 void ("PB buttons:", show(pb));
 await click(pb, "pass");
-await click(PlayerBoard.open(res.runId, { pid: "w" }), "pass");
+{ const pw = PlayerBoard.open(res.runId, { pid: "w" }); await wait(); await wait(); await click(pw, "pass"); }
 void ("GM buttons:", show(board));
 await click(board, "beginRounds");
 await wait();

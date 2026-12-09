@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.9 — redesign
+
+A black and orange, Apple-inspired interface. It follows Foundry's light or dark interface theme.
+
+- **GM board:** one primary button that moves the challenge forward (Start, Begin rounds, Close round N, Archive), a round timeline (what is open in each round, ◆ deadlines, ✓ resolved), a guided **Next** banner, the party with plain-language status, this round's actions (or all rounds), and a **Needs you** inbox. Proposed approaches are accepted right on the card (scope, DCs, who learns it), with no dialogs.
+- **Player board:** a **Your turn** card at the top with the one thing to do now and a big Roll button; status tiles for action, Aid and dice; a round timeline; "Help a friend" cards for Aid; approach pills; a labelled suggestion form.
+- **Turn cues:** when something new needs a player (a roll, a save or a cost), their board comes forward, opening if it was closed, with a soft chime and a pulsing orange ring. Players can turn this off in the module settings ("Turn cues").
+- **Start window, library, editor and chat cards** restyled to match.
+
 ## 1.0.8
 
 Fixes from testing in a live Foundry 14.369 / dnd5e 6.1.2 world:

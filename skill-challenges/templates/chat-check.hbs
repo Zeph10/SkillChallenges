@@ -1,14 +1,12 @@
-<div class="skill-challenges chat-card">
-  <header><strong>{{lead}}</strong> · {{action}}</header>
-  <div class="sc-line">{{approach}}{{#if ability}} ({{ability}}){{/if}}{{#if source}} · <em>{{source}}</em>{{/if}}</div>
-  <table class="sc-math">
-    <tr><td>Roll</td><td></td><td class="num">{{native}}</td></tr>
+<div class="skill-challenges sc-chat chat-card">
+  <header><strong>{{lead}} · {{action}}</strong><span>{{approach}}{{#if ability}} ({{ability}}){{/if}}{{#if source}} · {{source}}{{/if}}</span></header>
+  <div class="sc-chat-body">
+    <div class="sc-line"><span>Roll</span><span>{{native}}</span></div>
     {{#each contributions}}
-    <tr><td>{{this.label}}</td><td class="faces">{{this.faces}}</td><td class="num">{{this.value}}</td></tr>
+    <div class="sc-line"><span>{{this.label}}{{#if this.faces}} · {{this.faces}}{{/if}}</span><span class="plus">{{this.value}}</span></div>
     {{/each}}
-    <tr class="total"><td>Total</td><td></td><td class="num">{{total}}</td></tr>
-  </table>
-  {{#if tier}}<div class="sc-tier">{{tier}}</div>{{/if}}
-  {{#if outcome}}<p class="sc-outcome">{{outcome}}</p>{{/if}}
-  {{#if corrections}}<p class="sc-note">Corrected by the GM.</p>{{/if}}
+    <div class="sc-total"><b>{{total}}</b>{{#if tier}}<span class="sc-badge {{tierClass}}">{{tier}}</span>{{/if}}</div>
+    {{#if outcome}}<div class="sc-outcome">{{outcome}}</div>{{/if}}
+    {{#if corrections}}<div class="sc-badge warn">Corrected by the GM</div>{{/if}}
+  </div>
 </div>

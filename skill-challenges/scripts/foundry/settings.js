@@ -18,6 +18,10 @@ export function registerSettings() {
     scope: "world", config: true, type: String, default: "pause", restricted: true,
     choices: { pause: "SKILLCHALLENGES.Settings.Combat.Pause", alongside: "SKILLCHALLENGES.Settings.Combat.Alongside" }
   });
+  game.settings.register(MODULE_ID, "cues", {
+    name: "SKILLCHALLENGES.Settings.Cues.Name", hint: "SKILLCHALLENGES.Settings.Cues.Hint",
+    scope: "client", config: true, type: Boolean, default: true
+  });
   game.settings.register(MODULE_ID, "postResultCards", {
     name: "SKILLCHALLENGES.Settings.Cards.Name",
     hint: "SKILLCHALLENGES.Settings.Cards.Hint",

@@ -5,7 +5,7 @@
 import { findAction, allActions } from "./schema.js";
 import { effectiveBands, tierLabel } from "./tiers.js";
 import { knows, dcKey, approachRevealKey, learned } from "./knowledge.js";
-import { actionAvailability, hasMain, hasAid, usableApproaches, availableOf, preselectAbility, canSee } from "./engine.js";
+import { actionAvailability, hasMain, hasAid, usableApproaches, availableOf, preselectAbility, canSee, inWindow } from "./engine.js";
 import { blockers, rulingsFor } from "./roundclose.js";
 import { describe } from "./criteria.js";
 import { NEUTRAL_ACK } from "./engine.js";
@@ -168,6 +168,15 @@ export function projectForPC(run, ctx, pid, { labels = {} } = {}) {
     playerText: run.ending.playerText,
     extras: (run.ending.extras ?? []).filter(x => x.visibility === "public").map(x => x.playerText)
   } : null;
+  // rounds at a glance: only actions this PC can see, deadlines marked
+  const visibleIds = new Set(actions.map(a => a.id));
+  const roundsShown = run.def.rounds.openEnded ? Math.max(run.round + 1, 3) : run.def.rounds.count;
+  const timeline = Array.from({ length: roundsShown }, (_, i) => i + 1).map(r => ({
+    round: r,
+    current: run.round === r && !["preparation", "resolution"].includes(run.phase),
+    past: run.round > r,
+    items: allActions(run.def).filter(a => a.category !== "preparation" && visibleIds.has(a.id) && inWindow(a, r)).map(a => ({ name: a.name, deadline: a.deadline === r, resolved: !!run.actions[a.id]?.resolved }))
+  }));
   return {
     runId: run.id,
     seq: run.seq,
@@ -176,6 +185,7 @@ export function projectForPC(run, ctx, pid, { labels = {} } = {}) {
     phase: run.phase,
     round: run.round,
     roundCount: run.def.rounds.openEnded ? null : run.def.rounds.count,
+    timeline,
     situation: run.def.description,
     phaseText: run.phase === "preparation" ? run.def.phases.preparation.text : run.phase === "consequences" ? run.def.phases.consequences.text : run.phase === "resolution" ? run.def.phases.resolution.text : (run.def.phases.roundText?.[run.round] ?? run.def.phases.actions.text),
     me: { pid, name: me.name, actorUuid: me.actorUuid, tokenUuids: [...(me.tokenUuids ?? [])], allow: { ...me.allow }, canAct: hasMain(run, pid), canAid: hasAid(run, pid), readiness: me.readiness, condition: me.condition, eligible: me.eligible },

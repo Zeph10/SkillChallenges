@@ -116,7 +116,41 @@
       "ProposalAction": "For which action",
       "ProposalApproach": "Using",
       "PartialDC": "Partial success DC",
-      "SuccessDC": "Success DC"
+      "SuccessDC": "Success DC",
+      "YourTurn": "Your turn",
+      "YourMove": "Your move",
+      "InProgress": "In progress",
+      "Status": "Status",
+      "HeroSave": "Make a {ability} save: {name}",
+      "HeroCost": "Pay a cost?",
+      "HeroContested": "Someone else wants {action}. The GM will pick who leads.",
+      "HeroRolling": "Rolling {action}…",
+      "HeroHeld": "Keep or reroll your result",
+      "HeroRoll": "Roll {approach} for {action}",
+      "HeroNotStarted": "The challenge hasn't started yet.",
+      "HeroPaused": "The GM has paused the challenge.",
+      "HeroOver": "The challenge is over.",
+      "HeroWaitingGM": "Waiting for the GM.",
+      "HeroPrep": "Prepare: pick a preparation below, or pass",
+      "HeroChoose": "Pick what to attempt below",
+      "HeroChooseHint": "You can still Aid someone else this round, even after you act.",
+      "HeroChooseHintNoAid": "Choose an action below, pass, or wait to see what others do.",
+      "HeroPassed": "You passed this round. Waiting for the others.",
+      "HeroAiding": "You're aiding. Waiting for their roll.",
+      "HeroDone": "You've acted this round. Waiting for the others.",
+      "Action": "Action",
+      "Ready": "Ready",
+      "Used": "Used",
+      "None": "None",
+      "RollSaveAbility": "Roll {ability} save",
+      "HelpFriend": "Help a friend",
+      "AidWith": "Aid with",
+      "AidUsed": "Your Aid is used this round.",
+      "WhatYouCanTry": "What you can attempt",
+      "ProposeSummary": "Have another idea? Suggest a skill, spell or new action",
+      "Scene": "The scene",
+      "InUse": "In use",
+      "RollApproach": "Roll {approach}"
     },
     "Category": {
       "threat": "Threat",
@@ -306,8 +340,8 @@
       "PostJournal": "Create player journal",
       "PreviewClose": "Preview round close",
       "PreviewCloseHint": "See what fires, carries over, expires and how the round ends, then confirm.",
-      "Queue": "Needs your ruling",
-      "QueueEmpty": "Nothing waiting.",
+      "Queue": "Needs you",
+      "QueueEmpty": "Nothing needs you right now.",
       "QuickAdd": "Quick add",
       "QuickAddHint": "Blank DCs inherit the challenge defaults. Scope 'this attempt' keeps the template untouched.",
       "Reason": "Reason (logged)",
@@ -346,7 +380,7 @@
       "SettleNarrative": "Let them through: {name}",
       "Start": "Start",
       "StartGroup": "Start group action",
-      "State": "State",
+      "State": "Tracks, items and flags",
       "StillToAct": "{n} still to act",
       "SuccessDC": "Success DC",
       "TheAction": "The action",
@@ -382,7 +416,50 @@
       "ArchiveConfirm": "Archive this challenge? It leaves the players' lists and becomes read-only. You can still open it from the library.",
       "RecapPosted": "Recap posted to chat.",
       "JournalCreated": "Created the journal \"{name}\" (opened for you; find it in the Journal sidebar).",
-      "MatchesHiddenDCs": "This matches a hidden approach already in the challenge; its own DCs apply."
+      "MatchesHiddenDCs": "This matches a hidden approach already in the challenge; its own DCs apply.",
+      "CloseRoundN": "Close round {round}",
+      "HaveActed": "{n} of {of} have acted",
+      "Now": "now",
+      "RoundN": "Round {round}",
+      "Ending": "Ending",
+      "EndingsPossible": "{n} possible",
+      "Timeline": "Round timeline",
+      "PrepDone": "{n} done",
+      "PrepCount": "{n} to study",
+      "DueNow": "Due now",
+      "ThisRound": "Open this round",
+      "AllActions": "All actions",
+      "ShowAll": "Show all rounds",
+      "ShowThisRound": "Show this round",
+      "NothingOpen": "Nothing is open right now.",
+      "Party": "Party",
+      "NoDice": "No challenge dice yet.",
+      "GrantDie": "Grant a die",
+      "Count": "How many",
+      "AidBy": "{name} aiding ({kind})",
+      "Consequence": "Consequence",
+      "Accept": "Accept",
+      "WantsToUse": "Wants to use",
+      "ScopeAttemptShort": "This attempt",
+      "ScopeRunShort": "Whole challenge",
+      "RevealToWho": "Who learns it (only {name} by default)",
+      "Pill": {
+        "OwesSave": "Owes save",
+        "Rolling": "Rolling",
+        "Contested": "Contested",
+        "Declared": "Declared",
+        "Aiding": "Aiding",
+        "ToAct": "To act",
+        "Done": "Done"
+      },
+      "Detail": {
+        "OwesSave": "Must roll a save",
+        "Aiding": "Aiding {name}",
+        "Passed": "Passed this round",
+        "Waiting": "Waiting to see",
+        "ActAid": "Action and Aid ready",
+        "Act": "Action ready"
+      }
     },
     "Import": {
       "Added": "Added",
@@ -442,7 +519,8 @@
       "Start": "Start…",
       "Templates": "Templates",
       "Title": "Skill Challenges",
-      "Workbooks": "Workbooks"
+      "Workbooks": "Workbooks",
+      "Structure": "Start from"
     },
     "Notify": {
       "KeyMissing": "Skill Challenges: this GM has no data key. Open the library and import the key backup, or log in while another GM who has it is online.",
@@ -484,6 +562,10 @@
       "Encrypt": {
         "Hint": "Encrypt stored challenge data so players' clients cannot read hidden DCs, approaches or consequences. Turn off only for debugging.",
         "Name": "Encrypt GM data"
+      },
+      "Cues": {
+        "Name": "Turn cues",
+        "Hint": "When a skill challenge needs you (a roll, a save or a cost), play a soft chime and bring the board to the front."
       }
     },
     "Start": {
@@ -512,11 +594,48 @@
         "npcs": "No NPC actors or unlinked tokens."
       },
       "Filter": "Filter by name",
-      "All": "Tick all shown",
-      "None": "Clear these",
+      "All": "Select all",
+      "None": "Clear",
       "Count": "{n} included",
       "Failed": "Could not start the challenge.",
-      "Missing": "{n} picked participant(s) could not be found and were left out."
+      "Missing": "{n} picked participant(s) could not be found and were left out.",
+      "Meta": "{rounds} rounds · {actions} actions · {endings} endings",
+      "NoneYet": "Nobody included yet. Tick the characters taking part."
+    },
+    "Next": {
+      "Label": "Next:",
+      "Prepared": "start the challenge when the party is ready.",
+      "Paused": "the challenge is paused. Resume when you're ready.",
+      "Resolved": "post the recap, then archive the challenge.",
+      "Archived": "this challenge is archived.",
+      "Inbox": "{what} ({n} waiting on you).",
+      "ThenWaiting": "Still to act: {names}.",
+      "ShowMe": "Show me",
+      "Blocked": "{name} is holding the round open. Use a fallback, settle it, or wait for an attempt.",
+      "Rolling": "{names} rolling. Results appear here as they come in.",
+      "Waiting": "waiting on {names} to act or pass.",
+      "PrepDone": "everyone has prepared. Begin round 1.",
+      "Close": "everyone has acted. Close round {round}.",
+      "Q": {
+        "contest": "two characters want {action}; pick the lead",
+        "proposal": "rule on {name}'s idea",
+        "confirm": "review and apply {name}",
+        "saves": "saves are owed for {name}",
+        "chooseEnding": "choose the ending",
+        "other": "something needs your ruling"
+      }
+    },
+    "OccStatus": {
+      "pending": "Pending",
+      "awaiting-saves": "Awaiting saves",
+      "awaiting-confirmation": "Ready to apply",
+      "applying": "Applying",
+      "applied": "Applied",
+      "partially-applied": "Partly applied",
+      "waived": "Waived",
+      "expired": "Expired",
+      "superseded": "Superseded",
+      "unmet": "Unmet"
     }
   }
 }

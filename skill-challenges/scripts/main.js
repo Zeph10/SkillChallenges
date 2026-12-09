@@ -93,3 +93,19 @@ Hooks.on(`${MODULE_ID}.view`, (runId, view) => {
   const any = Object.values(view.pcs ?? {})[0];
   if (any?.status === "active") { autoOpened.add(runId); if (!PlayerBoard.boards.has(runId)) PlayerBoard.open(runId); }
 });
+
+// a closed board reopens when something new needs this player (a roll, a save, a cost), with the cue
+Hooks.on(`${MODULE_ID}.view`, (runId, view) => {
+  if (game.user.isGM || !view?.pcs || PlayerBoard.boards.get(runId)?.rendered) return;
+  for (const [pid, pc] of Object.entries(view.pcs)) {
+    const keys = PlayerBoard.needsMe(pc);
+    const seen = PlayerBoard.seen.get(`${runId}:${pid}`) ?? [];
+    if (keys.some(k => !seen.includes(k))) {
+      PlayerBoard.seen.set(`${runId}:${pid}`, keys);
+      const app = PlayerBoard.open(runId, { pid });
+      app._cueNow = true;
+      PlayerBoard.cue(app);
+      return;
+    }
+  }
+});

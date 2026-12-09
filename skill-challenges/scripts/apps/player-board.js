@@ -35,8 +35,34 @@ export class PlayerBoard extends ScApp {
     this.runId = runId;
     this.pid = pid;
     this.preview = preview; // { pcs: {pid: view} } from the GM preview
-    if (!preview) this._hook = Hooks.on(`${MODULE_ID}.view`, id => { if (id === this.runId && this.rendered) this.render(); });
+    if (!preview) this._hook = Hooks.on(`${MODULE_ID}.view`, id => { if (id === this.runId && this.rendered) this.onView(); });
   }
+
+  /** New view: re-render, and cue the player if something new needs them (a roll, a save, a cost). */
+  onView() {
+    const v = this.view;
+    const keys = PlayerBoard.needsMe(v);
+    const seen = PlayerBoard.seen.get(`${this.runId}:${this.pid}`) ?? [];
+    const fresh = keys.filter(k => !seen.includes(k));
+    PlayerBoard.seen.set(`${this.runId}:${this.pid}`, keys);
+    this._cueNow = fresh.length > 0;
+    if (this._cueNow) PlayerBoard.cue(this);
+    this.render();
+  }
+
+  /** Chime, bring the board forward and restore it if minimized. Respects the per-player "cues" setting. */
+  static cue(app) {
+    let on = true;
+    try { on = game.settings.get(MODULE_ID, "cues") !== false; } catch { /* setting not registered in tests */ }
+    if (!on) return;
+    try { if (app.minimized) app.maximize(); app.bringToFront?.(); } catch { /* window not ready */ }
+    try {
+      const src = CONFIG.sounds?.notification;
+      if (src) foundry.audio?.AudioHelper?.play({ src, volume: 0.5, autoplay: true, loop: false }, false);
+    } catch { /* audio unavailable */ }
+  }
+
+  static seen = new Map();
 
   get title() {
     const v = this.view;
@@ -60,6 +86,7 @@ export class PlayerBoard extends ScApp {
   }
 
   bind() {
+    if (this._cueNow) setTimeout(() => { this._cueNow = false; }, 0);
     const box = this.element.querySelector(".sc-propose");
     if (!box) return;
     const kindSel = box.querySelector('[name="p-kind"]');
@@ -78,56 +105,103 @@ export class PlayerBoard extends ScApp {
     const v = this.view;
     if (!v) return `<div class="sc-empty">${h(game.i18n.localize("SKILLCHALLENGES.Board.Waiting"))}</div>`;
     const pcs = Object.values(this.pcs);
-    const switcher = pcs.length > 1 ? `<div class="sc-switch">${h(t("Board.Perspective"))}: ${pcs.map(p => `<button type="button" class="sc-tab ${p.me.pid === v.me.pid ? "active" : ""}" data-action="perspective" data-pid="${h(p.me.pid)}">${h(p.me.name)}</button>`).join("")}</div>` : "";
+    const switcher = pcs.length > 1 ? `<div class="sc-switch" role="tablist" aria-label="${h(t("Board.Perspective"))}">${pcs.map(p => `<button type="button" role="tab" aria-selected="${p.me.pid === v.me.pid}" class="sc-tab ${p.me.pid === v.me.pid ? "active" : ""}" data-action="perspective" data-pid="${h(p.me.pid)}">${h(p.me.name)}${PlayerBoard.needsMe(p).length && p.me.pid !== v.me.pid ? " •" : ""}</button>`).join("")}</div>` : "";
     const phase = v.phase === "preparation" ? t("Phase.Preparation") : v.phase === "resolution" ? t("Phase.Resolution") : v.phase === "consequences" ? t("Phase.Consequences") : v.phase === "prepared" ? t("Phase.NotStarted") : t("Phase.Round", { round: v.round, of: v.roundCount ?? "∞" });
-    const banner = this.preview ? `<div class="sc-ending" role="note"><strong>${h(t("Board.PreviewBanner"))}</strong></div>` : "";
+    const banner = this.preview ? `<div class="sc-notice" role="note"><strong>${h(t("Board.PreviewBanner"))}</strong></div>` : "";
     return `<div class="sc-scroll">
-      ${banner}${switcher}
-      <section class="sc-head">
-        <h2>${h(v.name)}</h2>
-        <div class="sc-phase">${h(phase)}${v.status === "paused" ? ` · ${badge(t("Status.Paused"), "warn")}` : ""}</div>
-        ${v.situation ? `<p class="sc-situation">${h(v.situation)}</p>` : ""}
-        ${v.phaseText ? `<p class="sc-phasetext">${h(v.phaseText)}</p>` : ""}
-        ${v.blockedNotice ? `<p class="sc-notice">${h(v.blockedNotice)}</p>` : ""}
-      </section>
+      ${banner}
+      <div class="sc-title"><h2>${h(phase)}</h2><span class="sc-sub">${h(v.name)}${v.status === "paused" ? ` · ${h(t("Status.Paused"))}` : ""}</span></div>
+      ${v.phaseText ? `<p class="sc-sub">${h(v.phaseText)}</p>` : ""}
+      ${switcher}
+      ${v.blockedNotice ? `<p class="sc-notice">${h(v.blockedNotice)}</p>` : ""}
       ${v.ending ? this.endingHTML(v) : ""}
-      ${this.meHTML(v)}
-      ${this.myChecksHTML(v)}
-      ${this.savesCostsHTML(v)}
+      ${this.heroHTML(v)}
+      ${this.tilesHTML(v)}
+      ${this.timelineHTML(v)}
       ${this.othersChecksHTML(v)}
       ${this.actionsHTML(v)}
       ${this.knowledgeHTML(v)}
       ${this.proposalHTML(v)}
+      ${this.partyHTML(v)}
+      ${this.sceneHTML(v)}
       ${this.logHTML(v)}
     </div>`;
   }
 
+  /** What this PC must do now, as keys; a new key is what triggers the player cue. */
+  static needsMe(v) {
+    if (!v || v.status !== "active") return [];
+    const keys = [];
+    for (const s of v.saves ?? []) keys.push(`save:${s.occurrenceId}`);
+    for (const c of v.costs ?? []) keys.push(`cost:${c.id}`);
+    for (const c of v.checks ?? []) if (c.mine && c.type !== "save" && ["declared", "held"].includes(c.status)) keys.push(`check:${c.id}:${c.status}${c.needsReconfirm ? ":re" : ""}`);
+    return keys;
+  }
+
+  /** The one card at the top: the thing to do now, with the button to do it. */
+  heroHTML(v) {
+    const live = v.status === "active" && ["actions", "consequences", "preparation"].includes(v.phase);
+    const urgent = PlayerBoard.needsMe(v).length > 0;
+    const card = (eyebrow, title, body, { hot = urgent } = {}) => `<section class="sc-hero ${hot ? "urgent" : ""} ${hot && this._cueNow ? "cue" : ""}" aria-live="polite">
+      <span class="sc-eyebrow ${hot ? "accent" : ""}">${h(eyebrow)}</span>${title ? `<div class="sc-hero-title">${h(title)}</div>` : ""}${body}</section>`;
+    if (v.saves.length || v.costs.length) {
+      const s = v.saves[0];
+      const title = s ? t("Board.HeroSave", { ability: ABIL[s.ability] ?? s.ability, name: s.name }) : t("Board.HeroCost");
+      return card(t("Board.YourTurn"), title, this.savesCostsHTML(v));
+    }
+    const mine = v.checks.filter(c => c.mine && c.type !== "save" && ["declared", "contested", "frozen", "rolled", "held"].includes(c.status));
+    if (mine.length) {
+      const c = mine[0];
+      const title = c.status === "contested" ? t("Board.HeroContested", { action: c.actionName }) : c.status === "frozen" ? t("Board.HeroRolling", { action: c.actionName }) : c.status === "held" ? t("Board.HeroHeld") : t("Board.HeroRoll", { approach: c.approach ?? "", action: c.actionName });
+      return card(c.status === "contested" || c.status === "frozen" ? t("Board.InProgress") : t("Board.YourTurn"), title, mine.map(x => this.checkPanel(v, x)).join(""), { hot: urgent || c.status === "contested" });
+    }
+    if (!live) {
+      const msg = v.status === "prepared" ? t("Board.HeroNotStarted") : v.status === "paused" ? t("Board.HeroPaused") : v.status === "resolved" || v.status === "archived" ? t("Board.HeroOver") : t("Board.HeroWaitingGM");
+      return card(t("Board.Status"), msg, "", { hot: false });
+    }
+    if (v.me.canAct && v.me.readiness !== "passed") {
+      return card(t("Board.YourMove"), v.phase === "preparation" ? t("Board.HeroPrep") : t("Board.HeroChoose"), `<p class="sc-sub">${h(v.me.canAid ? t("Board.HeroChooseHint") : t("Board.HeroChooseHintNoAid"))}</p>
+        <div class="sc-row">${btn("pass", t("Board.Pass"), {}, { title: t("Board.PassHint") })} ${btn("wait", t("Board.Wait"), {}, { title: t("Board.WaitHint") })}</div>`, { hot: false });
+    }
+    const helping = v.checks.some(c => !c.mine && c.aid?.some(a => a.pid === v.me.pid && a.status === "reserved"));
+    return card(t("Board.Status"), v.me.readiness === "passed" ? t("Board.HeroPassed") : helping ? t("Board.HeroAiding") : t("Board.HeroDone"), "", { hot: false });
+  }
+
+  tilesHTML(v) {
+    const me = v.me;
+    const dice = v.awards.map(a => (a.kind === "advantage" ? t("Board.Advantage") : `${a.remaining} ${t("Board.Benefit")}`)).join(", ");
+    const tile = (label, value, cls) => `<div class="sc-tile"><span>${h(label)}</span><b class="${cls}" title="${h(value)}">${h(value)}</b></div>`;
+    const cond = me.condition !== "active" ? t(`Condition.${me.condition}`) : null;
+    const busy = v.checks.some(c => c.mine && c.type !== "save" && ["declared", "contested", "frozen", "rolled", "held"].includes(c.status));
+    return `<div class="sc-tiles">
+      ${tile(t("Board.Action"), cond ?? (busy ? t("Board.InUse") : me.canAct ? (me.readiness === "passed" ? t("Board.Passed") : t("Board.Ready")) : t("Board.Used")), cond || busy ? "todo" : me.canAct ? "ok" : "off")}
+      ${tile(t("Board.Aid"), me.canAid ? t("Board.Ready") : t("Board.Used"), me.canAid ? "ok" : "off")}
+      ${tile(t("Board.Dice"), dice || t("Board.None"), dice ? "todo" : "off")}
+    </div>
+    ${v.tracks.length || v.items.length ? `<div class="sc-row">${v.tracks.map(tr => `<span class="sc-chip">${h(tr.name)} <strong>${h(tr.value)}</strong>${tr.max != null ? ` / ${h(tr.max)}` : ""}</span>`).join("")}${v.items.map(i => `<span class="sc-chip">${h(i.name)}</span>`).join("")}</div>` : ""}`;
+  }
+
+  timelineHTML(v) {
+    if (!v.timeline?.length || v.phase === "prepared") return "";
+    return `<div class="sc-timeline" role="list" aria-label="${h(t("GM.Timeline"))}">${v.timeline.map(r => {
+      const items = r.items.filter(i => i.deadline || r.current).slice(0, 4).map(i => `${h(i.name.length > 22 ? i.name.slice(0, 21) + "…" : i.name)}${i.resolved ? ` <span class="done">✓</span>` : i.deadline ? ` <span class="dl">◆</span>` : ""}`).join(" · ");
+      return `<div role="listitem" class="sc-tl ${r.current ? "now" : r.past ? "past" : ""}" title="${h(r.items.map(i => i.name + (i.deadline ? " ◆" : "")).join("\n"))}"><b>${h(t("GM.RoundN", { round: r.round }))}${r.current ? ` · ${h(t("GM.Now"))}` : ""}</b><span>${items || "—"}</span></div>`;
+    }).join("")}</div>`;
+  }
+
+  partyHTML(v) {
+    const others = v.party.filter(p => p.pid !== v.me.pid);
+    if (!others.length) return "";
+    const status = p => (p.readiness === "passed" ? t("Board.Passed") : p.readiness === "waiting" ? t("Board.Waiting2") : p.canAct ? t("Board.CanAct") : p.canAid ? t("Board.CanAid") : t("Board.Acted"));
+    return `<section class="sc-party"><h3>${h(t("Board.Party"))}</h3><div class="sc-party-strip">${others.map(p => `<div><span class="sc-avatar">${h(p.name.slice(0, 1).toUpperCase())}</span><div><strong>${h(p.name)}</strong><small>${h(status(p))}</small></div></div>`).join("")}</div></section>`;
+  }
+
+  sceneHTML(v) {
+    return v.situation ? `<section class="sc-scene"><details><summary>${h(t("Board.Scene"))}</summary><div class="sc-card"><p class="sc-situation">${h(v.situation)}</p></div></details></section>` : "";
+  }
+
   endingHTML(v) {
     return `<section class="sc-ending"><h3>${h(v.ending.name)}</h3><p>${h(v.ending.playerText)}</p>${v.ending.extras.map(x => `<p>${h(x)}</p>`).join("")}</section>`;
-  }
-
-  meHTML(v) {
-    const me = v.me;
-    const status = me.condition !== "active" ? badge(t(`Condition.${me.condition}`), "warn") : "";
-    const act = me.canAct ? badge(t("Board.ActionReady"), "ok") : badge(t("Board.ActionSpent"), "muted");
-    const aid = me.canAid ? badge(t("Board.AidReady"), "ok") : badge(t("Board.AidSpent"), "muted");
-    const ready = me.readiness === "passed" ? badge(t("Board.Passed"), "info") : me.readiness === "waiting" ? badge(t("Board.Waiting2"), "info") : "";
-    const party = v.party.map(p => `<li>${h(p.name)} ${p.canAct ? badge(t("Board.CanAct"), "ok") : badge(t("Board.Acted"), "muted")} ${p.canAid ? badge(t("Board.CanAid"), "ok") : ""} ${p.readiness === "passed" ? badge(t("Board.Passed"), "info") : p.readiness === "waiting" ? badge(t("Board.Waiting2"), "info") : ""}</li>`).join("");
-    const live = ["actions", "consequences", "preparation"].includes(v.phase) && v.status === "active";
-    return `<section class="sc-me">
-      <div class="sc-row"><strong>${h(me.name)}</strong> ${status} ${act} ${aid} ${ready}</div>
-      ${live && me.canAct ? `<div class="sc-row">${btn("pass", t("Board.Pass"), {}, { title: t("Board.PassHint") })} ${btn("wait", t("Board.Wait"), {}, { title: t("Board.WaitHint") })}</div>` : ""}
-      <details ${v.party.length <= 5 ? "open" : ""}><summary>${h(t("Board.Party"))}</summary><ul class="sc-party">${party}</ul></details>
-      ${v.tracks.length ? `<div class="sc-tracks">${v.tracks.map(tr => `<span class="sc-track">${h(tr.name)}: <strong>${h(tr.value)}</strong>${tr.max != null ? ` / ${h(tr.max)}` : ""}</span>`).join("")}</div>` : ""}
-      ${v.items.length ? `<div class="sc-items">${h(t("Board.Items"))}: ${v.items.map(i => h(i.name)).join(", ")}</div>` : ""}
-      ${v.awards.length ? `<div class="sc-awards">${h(t("Board.Dice"))}: ${v.awards.map(a => `${a.kind === "advantage" ? t("Board.Advantage") : `${a.remaining} × ${t("Board.Benefit")}`} (${h(a.owner === "party" ? t("Board.PartyPool") : t("Board.Mine"))}${a.scope?.actionName ? `, ${h(a.scope.actionName)}` : ""})`).join("; ")}</div>` : ""}
-    </section>`;
-  }
-
-  myChecksHTML(v) {
-    const mine = v.checks.filter(c => c.mine && c.type !== "save" && ["declared", "contested", "frozen", "rolled", "held"].includes(c.status));
-    if (!mine.length) return "";
-    return `<section class="sc-mycheck"><h3>${h(t("Board.YourCheck"))}</h3>${mine.map(c => this.checkPanel(v, c)).join("")}</section>`;
   }
 
   checkPanel(v, c) {
@@ -157,10 +231,10 @@ export class PlayerBoard extends ScApp {
       ${c.benefits.length ? `<div class="sc-muted">${h(t("Board.Reserved"))}: ${c.benefits.map(b => `${b.count} × ${t("Board.Benefit")}${b.status === "held" ? ` (${t("Board.HeldForGM")})` : ""}`).join(", ")}</div>` : ""}
       ${c.banes.length ? `<div class="sc-muted">${h(t("Board.Banes"))}: ${c.banes.map(b => b.count).reduce((a, b) => a + b, 0)}</div>` : ""}
       <div class="sc-row sc-actions">
-        ${c.needsReconfirm ? btn("reconfirm", t("Board.Reconfirm"), { check: c.id }, { cls: "primary" }) : btn("roll", t("Board.Roll"), { check: c.id }, { cls: "primary", disabled: c.status === "contested" })}
-        ${btn("invite", t("Board.Invite"), { check: c.id }, { title: t("Board.InviteHint") })}
-        ${btn("attach", t("Board.Attach"), { check: c.id }, { title: t("Board.AttachHint") })}
-        ${btn("cancel", t("Board.Cancel"), { check: c.id })}
+        ${c.needsReconfirm ? btn("reconfirm", t("Board.Reconfirm"), { check: c.id }, { cls: "primary" }) : btn("roll", t("Board.RollApproach", { approach: ap?.label ?? "" }), { check: c.id }, { cls: "primary big", disabled: c.status === "contested" })}
+        ${btn("invite", t("Board.Invite"), { check: c.id }, { cls: "ghost", title: t("Board.InviteHint") })}
+        ${btn("attach", t("Board.Attach"), { check: c.id }, { cls: "ghost", title: t("Board.AttachHint") })}
+        ${btn("cancel", t("Board.Cancel"), { check: c.id }, { cls: "ghost" })}
       </div>` : ""}
       ${c.held ? `<div class="sc-row">${h(t("Board.HeldText"))} ${btn("reroll", t("Board.NativeReroll"), { check: c.id })} ${btn("finalize", t("Board.Finalize"), { check: c.id }, { cls: "primary" })}</div>` : ""}
       ${c.status === "frozen" ? `<p class="sc-muted">${h(t("Board.Rolling"))}</p>` : ""}
@@ -168,25 +242,23 @@ export class PlayerBoard extends ScApp {
   }
 
   savesCostsHTML(v) {
-    const saves = v.saves.map(s => `<li>${h(s.name)}: ${h(ABIL[s.ability])} ${h(t("Board.Save"))} DC ${h(s.dc)} ${s.text ? `— ${h(s.text)}` : ""} ${btn("rollSave", t("Board.RollSave"), { occ: s.occurrenceId }, { cls: "primary" })}</li>`).join("");
-    const costs = v.costs.map(c => `<li>${h(c.text)} ${btn("cost", t("Board.Accept"), { cost: c.id, accept: 1 })} ${btn("cost", t("Board.Decline"), { cost: c.id, accept: 0 })}</li>`).join("");
-    if (!saves && !costs) return "";
-    return `<section class="sc-urgent">${saves ? `<h3>${h(t("Board.SavesDue"))}</h3><ul>${saves}</ul>` : ""}${costs ? `<h3>${h(t("Board.CostsOffered"))}</h3><ul>${costs}</ul>` : ""}</section>`;
+    const saves = v.saves.map(s => `<div class="sc-stack"><span class="sc-sub">${h(s.name)} · ${h(ABIL[s.ability])} ${h(t("Board.Save"))} DC ${h(s.dc)}${s.text ? ` — ${h(s.text)}` : ""}</span>
+      <div class="sc-row">${btn("rollSave", t("Board.RollSaveAbility", { ability: ABIL[s.ability] ?? s.ability }), { occ: s.occurrenceId }, { cls: "primary big" })}</div></div>`).join("");
+    const costs = v.costs.map(c => `<div class="sc-stack"><span>${h(c.text)}</span><div class="sc-row">${btn("cost", t("Board.Accept"), { cost: c.id, accept: 1 }, { cls: "primary" })} ${btn("cost", t("Board.Decline"), { cost: c.id, accept: 0 })}</div></div>`).join("");
+    return saves + costs;
   }
 
   othersChecksHTML(v) {
     const others = v.checks.filter(c => !c.mine && c.type !== "save" && ["declared", "contested"].includes(c.status));
     if (!others.length) return "";
-    return `<section class="sc-others"><h3>${h(t("Board.OthersChecks"))}</h3>${others.map(c => {
+    return `<section class="sc-others"><h3>${h(t("Board.HelpFriend"))}</h3>${others.map(c => {
       const action = v.actions.find(a => a.id === c.actionId);
       const helping = c.aid.find(a => a.pid === v.me.pid && a.status === "reserved");
-      const options = (action?.approaches ?? []).map(ap => {
-        const mult = ap.proficiency;
-        return opt(ap.id, `${ap.label}${mult >= 1 ? ` (${t("Board.Proficient")})` : mult >= 0.5 ? ` (${t("Board.HalfProf")})` : ""}`);
-      }).join("");
-      return `<div class="sc-check"><strong>${h(c.leadName)}</strong>: ${h(c.actionName)} (${h(c.approach ?? "")}) ${c.via ? `<em>${h(c.via)}</em>` : ""}
-        <div class="sc-muted">${c.aid.filter(a => a.status === "reserved").map(a => `${h(a.name)} ${h(a.kind === "half" ? t("Board.HalfAid") : t("Board.FullAid"))}`).join(", ")}</div>
-        ${helping ? btn("withdrawAid", t("Board.WithdrawAid"), { check: c.id }) : (v.me.canAid ? `<select name="aid-${h(c.id)}">${options}</select> ${btn("aid", t("Board.Help"), { check: c.id })}` : "")}
+      const options = (action?.approaches ?? []).map(ap => opt(ap.id, `${ap.label}${ap.proficiency >= 1 ? ` (${t("Board.Proficient")})` : ap.proficiency >= 0.5 ? ` (${t("Board.HalfProf")})` : ""}`)).join("");
+      const aiders = c.aid.filter(a => a.status === "reserved").map(a => `${h(a.name)} ${h(a.kind === "half" ? t("Board.HalfAid") : t("Board.FullAid"))}`).join(", ");
+      return `<div class="sc-check ${!helping && v.me.canAid ? "accent" : ""}"><div class="sc-card-head"><span class="sc-card-title">${h(c.leadName)} · ${h(c.actionName)}</span>${badge(c.approach ?? "")}</div>
+        ${c.via ? `<div><em>${h(c.via)}</em></div>` : ""}${aiders ? `<div class="sc-muted">${aiders}</div>` : ""}
+        <div class="sc-row">${helping ? btn("withdrawAid", t("Board.WithdrawAid"), { check: c.id }) : (v.me.canAid ? `<select name="aid-${h(c.id)}" aria-label="${h(t("Board.AidWith"))}">${options}</select> ${btn("aid", t("Board.Help"), { check: c.id }, { cls: "primary" })}` : `<span class="sc-muted">${h(t("Board.AidUsed"))}</span>`)}</div>
       </div>`;
     }).join("")}</section>`;
   }
@@ -205,12 +277,13 @@ export class PlayerBoard extends ScApp {
       const group = a.group ? `<div class="sc-group">${h(t("Board.GroupNeeds", { n: a.group.spec.count ?? `${a.group.spec.percent}%`, tiers: a.group.spec.qualify.join("/") }))}
         ${a.group.roster ? `<div>${a.group.roster.map(r => `${h(r.name)}${r.excused ? ` (${t("Board.Excused")})` : r.done ? " ✔" : ""}`).join(", ")} — ${h(t("Board.StillOwed", { n: a.group.owed }))}</div>` : ""}
         ${a.group.outcome ? `<div>${h(a.group.outcome.tierLabel)} (${a.group.outcome.qualifying}/${a.group.outcome.needed})</div>` : ""}</div>` : "";
-      const canAttempt = live && a.available && v.me.canAct && !a.group;
+      const busy = v.checks.some(c => c.mine && c.type !== "save" && ["declared", "contested", "frozen", "rolled", "held"].includes(c.status));
+      const canAttempt = live && a.available && v.me.canAct && !a.group && !busy;
       const groupJoin = live && a.group?.status === "open" && a.group.roster?.some(r => r.pid === v.me.pid && !r.done && !r.excused);
       const prep = a.category === "preparation";
       return `<div class="sc-action ${a.available ? "" : "closed"}">
-        <div class="sc-row"><strong>${h(a.name)}</strong> ${cat} ${state} ${a.deadline ? badge(t("Board.Deadline", { round: a.deadline })) : ""} ${a.stage ? badge(t("Board.Stage", { cur: a.stage.current + 1, of: a.stage.of })) : ""}</div>
-        ${a.description ? `<p>${h(a.description)}</p>` : ""}
+        <div class="sc-card-head"><span class="sc-card-title">${h(a.name)}</span>${cat}${state}${a.deadline ? badge(t("Board.Deadline", { round: a.deadline }), a.deadline === v.round && !a.resolved ? "warn" : "") : ""}${a.stage ? badge(t("Board.Stage", { cur: a.stage.current + 1, of: a.stage.of })) : ""}</div>
+        ${a.description ? `<p class="sc-sub">${h(a.description)}</p>` : ""}
         ${claims}${attempts}${group}
         ${(canAttempt || groupJoin) && aps ? `<div class="sc-aps">${aps}</div>` : ""}
         ${canAttempt ? `<div class="sc-row">${prep ? `<select name="ben-${h(a.id)}"><option value="">${h(t("Board.ForMyself"))}</option>${v.party.filter(p => p.pid !== v.me.pid).map(p => opt(p.pid, t("Board.ToBenefit", { name: p.name }))).join("")}</select>` : ""}
@@ -218,7 +291,7 @@ export class PlayerBoard extends ScApp {
         ${groupJoin ? btn("joinGroup", t("Board.JoinGroup"), { "action-id": a.id, group: a.group.id }, { cls: "primary" }) : ""}
       </div>`;
     }).join("");
-    return `<section class="sc-actions-list"><h3>${h(t("Board.Actions"))}</h3>${cards || `<p class="sc-muted">${h(t("Board.NoActions"))}</p>`}</section>`;
+    return `<section class="sc-actions-list"><h3>${h(v.me.canAct && live && !v.checks.some(c => c.mine && c.type !== "save" && c.status !== "complete" && c.status !== "superseded") ? t("Board.WhatYouCanTry") : t("Board.Actions"))}</h3>${cards || `<div class="sc-card sc-muted">${h(t("Board.NoActions"))}</div>`}</section>`;
   }
 
   knowledgeHTML(v) {
@@ -236,7 +309,7 @@ export class PlayerBoard extends ScApp {
     const skillOpts = L ? [...Object.entries(L.skills).map(([k, l]) => opt(`skill:${k}`, l)), ...Object.entries(L.tools).map(([k, l]) => opt(`tool:${k}`, l)), ...Object.entries(L.abilities).map(([k, l]) => opt(`ability:${k}`, l))].join("") : "";
     // every field is labelled; fields that do not apply to the chosen kind are hidden (see bind)
     const field = (forKinds, label, control) => `<label class="sc-f" data-for="${forKinds}"><span>${h(label)}</span>${control}</label>`;
-    return `<section class="sc-propose"><details ${this._proposeOpen ? "open" : ""}><summary>${h(t("Board.Propose"))}</summary>
+    return `<section class="sc-propose"><details ${this._proposeOpen ? "open" : ""}><summary>${h(t("Board.ProposeSummary"))}</summary>
       <div class="sc-row sc-wrap">${field("approach newAction resource retry", t("Board.ProposalKind"), `<select name="p-kind">${opt("approach", t("Proposal.Approach"))}${opt("newAction", t("Proposal.NewAction"))}${opt("resource", t("Proposal.Resource"))}${opt("retry", t("Proposal.Retry"))}</select>`)}
       ${field("approach resource retry", t("Board.ProposalAction"), `<select name="p-action"><option value="">${h(t("Board.AnyAction"))}</option>${v.actions.map(a => opt(a.id, a.name)).join("")}</select>`)}
       ${field("approach newAction", t("Board.ProposalApproach"), `<select name="p-approach"><option value="">—</option>${skillOpts}</select>`)}
