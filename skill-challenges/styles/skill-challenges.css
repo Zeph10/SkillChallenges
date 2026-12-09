@@ -63,3 +63,14 @@
 .skill-challenges.chat-card .sc-math tr.total td { border-top: 1px solid currentColor; }
 .skill-challenges.chat-card .sc-tier { font-weight: 700; margin-top: 4px; }
 .skill-challenges.chat-card header { margin-bottom: 4px; }
+
+/* labelled fields everywhere (proposal form and dialogs), not only in the editor */
+.skill-challenges .sc-f { display: inline-flex; flex-direction: column; font-size: 0.85em; gap: 1px; }
+.skill-challenges .sc-f.wide { display: flex; width: 100%; }
+.skill-challenges [hidden] { display: none !important; }
+.skill-challenges .sc-propose .sc-f { min-width: 10em; }
+
+/* opaque windows: Foundry's default window background is slightly see-through, which let other windows show
+   through busy boards. Same colour as the theme, full opacity. */
+.application.sc-app { background-color: rgb(from var(--background, #0b0a13) r g b / 1); }
+.application.sc-app .window-content { backdrop-filter: none; }

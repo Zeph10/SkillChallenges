@@ -239,7 +239,10 @@ export class GMBoard extends ScApp {
       case "returnToActions": return this.send({ type: "returnToActions" });
       case "pause": return this.send({ type: "pause" });
       case "resume": return this.send({ type: "resume" });
-      case "archive": return this.send({ type: "archive" });
+      case "archive": {
+        if (!(await confirmBox(t("GM.Archive"), `<p>${h(t("GM.ArchiveConfirm"))}</p>`))) return;
+        return this.send({ type: "archive" });
+      }
       case "combatMode": return this.send({ type: "setCombatMode", mode: run.combat.mode === "pause" ? "alongside" : "pause" });
       case "previewClose": return this.previewClose();
       case "endEarly": return this.endEarly();
@@ -330,18 +333,32 @@ export class GMBoard extends ScApp {
         return this.send({ type: "ruleProposal", proposalId: d.p, decision: "retry", exception: !!exc, reason });
       }
       case "ruleApproach": {
+        // one dialog: scope, who learns it, and (for a new approach) its DCs
         const p = run.proposals[d.p];
-        const scope = await chooseOne(t("GM.AcceptApproach"), t("GM.Scope"), [{ value: "attempt", label: t("GM.ScopeAttempt") }, { value: "run", label: t("GM.ScopeRun") }]);
-        if (!scope) return;
-        const reveal = await chooseMany(t("GM.AcceptApproach"), t("GM.RevealTo"), run.order.map(x => ({ value: x, label: this.name(x), checked: x === p.pid })));
+        const who = run.order.map(x => `<label class="sc-checkbox"><input type="checkbox" name="reveal" value="${h(x)}" ${x === p.pid ? "checked" : ""}> ${h(this.name(x))}</label>`).join("");
+        const dcs = p.matchesHidden ? `<p class="sc-muted">${h(t("GM.MatchesHiddenDCs"))}</p>` : `<div class="sc-row"><label class="sc-f"><span>${h(t("Board.PartialDC"))}</span><input type="number" name="partial" placeholder="${h(t("Editor.Inherit"))}"></label> <label class="sc-f"><span>${h(t("Board.SuccessDC"))}</span><input type="number" name="success" placeholder="${h(t("Editor.Inherit"))}"></label></div>`;
+        const content = `<div class="skill-challenges sc-dialog">
+          <p><strong>${h(this.name(p.pid))}</strong>: ${h(p.text)}</p>
+          <fieldset><legend>${h(t("GM.Scope"))}</legend>
+            <label class="sc-checkbox"><input type="radio" name="scope" value="attempt" checked> ${h(t("GM.ScopeAttempt"))}</label>
+            <label class="sc-checkbox"><input type="radio" name="scope" value="run"> ${h(t("GM.ScopeRun"))}</label></fieldset>
+          <fieldset><legend>${h(t("GM.RevealTo"))}</legend>${who}</fieldset>
+          ${dcs}</div>`;
+        const res = await foundry.applications.api.DialogV2.prompt({
+          window: { title: t("GM.AcceptApproach") }, content,
+          ok: { label: t("GM.AcceptApproach"), callback: (ev, button) => {
+            const f = button.form;
+            const num = n => (f.elements[n]?.value ? Number(f.elements[n].value) : null);
+            return { scope: f.querySelector('input[name="scope"]:checked')?.value ?? "attempt", reveal: [...f.querySelectorAll('input[name="reveal"]:checked')].map(i => i.value), partial: num("partial"), success: num("success") };
+          } }
+        }).catch(() => null);
+        if (!res) return;
         let approach;
         if (!p.matchesHidden) {
           const spec = p.approach ?? {};
-          const dcs = await promptText(t("GM.AcceptApproach"), t("GM.DCsPrompt"), "");
-          const [pa, su] = String(dcs ?? "").split(/[\/ ,]+/).map(x => (x ? Number(x) : null));
-          approach = { kind: spec.kind ?? "skill", key: spec.key ?? "ath", abilities: [], dcs: { partial: pa ?? null, success: su ?? null } };
+          approach = { kind: spec.kind ?? "skill", key: spec.key ?? "ath", abilities: [], dcs: { partial: res.partial, success: res.success } };
         }
-        return this.send({ type: "ruleProposal", proposalId: d.p, decision: "approach", scope, revealTo: reveal ?? [p.pid], approach });
+        return this.send({ type: "ruleProposal", proposalId: d.p, decision: "approach", scope: res.scope, revealTo: res.reveal.length ? res.reveal : [p.pid], approach });
       }
       case "ruleNewAction": {
         const p = run.proposals[d.p];
@@ -416,10 +433,21 @@ export class GMBoard extends ScApp {
       }
       case "grant": return this.send({ type: "grantAward", award: { kind: this.val("g-kind"), owner: this.val("g-owner"), count: Number(this.val("g-count") || 1), carryForward: this.val("g-carry") } });
       case "quickAdd": return this.quickAdd();
-      case "recapChat": return publishPlayerRecap(run, this.val("recap-player"), { where: "chat" });
-      case "recapJournal": return publishPlayerRecap(run, this.val("recap-player"), { where: "journal" });
+      case "recapChat": {
+        await publishPlayerRecap(run, this.val("recap-player"), { where: "chat" });
+        return ui.notifications.info(t("GM.RecapPosted"));
+      }
+      case "recapJournal": {
+        const j = await publishPlayerRecap(run, this.val("recap-player"), { where: "journal" });
+        ui.notifications.info(t("GM.JournalCreated", { name: j?.name ?? "" }));
+        return j?.sheet?.render({ force: true });
+      }
       case "gmDownload": return downloadText(`${run.name} - GM report.txt`, this.val("recap-gm"));
-      case "gmJournal": return gmReportJournal(run, this.val("recap-gm"));
+      case "gmJournal": {
+        const j = await gmReportJournal(run, this.val("recap-gm"));
+        ui.notifications.info(t("GM.JournalCreated", { name: j?.name ?? "" }));
+        return j?.sheet?.render({ force: true });
+      }
       case "exportRun": {
         const { exportRun } = await import("../core/persistence.js");
         return downloadText(`${run.name} - run.json`, JSON.stringify(exportRun(run), null, 2), "application/json");

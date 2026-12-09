@@ -43,7 +43,7 @@ Hooks.once("init", () => {
 
 Hooks.on("getSceneControlButtons", controls => {
   try {
-    const tool = { name: "skillChallenges", title: "SKILLCHALLENGES.Control", icon: "fa-solid fa-mountain-sun", button: true, visible: true, order: 99, onChange: () => openBoards(), onClick: () => openBoards() };
+    const tool = { name: "skillChallenges", title: "SKILLCHALLENGES.Control", icon: "fa-solid fa-mountain-sun", button: true, visible: true, order: 99, onChange: () => openBoards() };
     const tokens = Array.isArray(controls) ? controls.find(c => c.name === "token" || c.name === "tokens") : (controls.tokens ?? controls.token);
     if (!tokens) return;
     if (Array.isArray(tokens.tools)) tokens.tools.push(tool); else tokens.tools.skillChallenges = tool;

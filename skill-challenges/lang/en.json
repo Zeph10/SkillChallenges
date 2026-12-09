@@ -81,9 +81,9 @@
       "Preview": "player view preview",
       "PreviewOnly": "This is a read-only preview; nothing is sent. To act for a character, use Play as… on the GM board.",
       "Proficient": "proficient",
-      "ProposalName": "Name of a new action (optional)",
+      "ProposalName": "Name of the new action (optional)",
       "ProposalNeedsText": "Add a short justification.",
-      "ProposalResource": "Spell, item or feature (optional)",
+      "ProposalResource": "Spell, item or feature",
       "ProposalText": "What do you do, and why would it work?",
       "Propose": "Propose something else",
       "Reconfirm": "Review and confirm",
@@ -111,7 +111,12 @@
       "WaitingGM": "waiting for GM",
       "WithdrawAid": "Withdraw Aid",
       "YourCheck": "Your check",
-      "PreviewBanner": "Read-only preview of what this player sees. Buttons here do nothing; use Play as… on the GM board to act for a character."
+      "PreviewBanner": "Read-only preview of what this player sees. Buttons here do nothing; use Play as… on the GM board to act for a character.",
+      "ProposalKind": "What kind of idea",
+      "ProposalAction": "For which action",
+      "ProposalApproach": "Using",
+      "PartialDC": "Partial success DC",
+      "SuccessDC": "Success DC"
     },
     "Category": {
       "threat": "Threat",
@@ -373,7 +378,11 @@
       "WithActions": "Still have actions",
       "ActAs": "Play as…",
       "ActAsHint": "Open the player board as any participant and act, aid and roll for them (for GM-run PCs and NPCs).",
-      "PlayerOwned": "player-owned"
+      "PlayerOwned": "player-owned",
+      "ArchiveConfirm": "Archive this challenge? It leaves the players' lists and becomes read-only. You can still open it from the library.",
+      "RecapPosted": "Recap posted to chat.",
+      "JournalCreated": "Created the journal \"{name}\" (opened for you; find it in the Journal sidebar).",
+      "MatchesHiddenDCs": "This matches a hidden approach already in the challenge; its own DCs apply."
     },
     "Import": {
       "Added": "Added",

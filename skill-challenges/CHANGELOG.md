@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.8
+
+Fixes from testing in a live Foundry 14.369 / dnd5e 6.1.2 world:
+
+- The Skill Challenges toolbar button no longer uses the deprecated `onClick` (removed in Foundry 15).
+- Recap and GM report buttons now confirm what they did, and the journal buttons open the new journal.
+- Recaps: waived, expired or superseded consequences no longer appear in the player recap and are marked as such in the GM report; "Untouched boons" only lists boons nobody attempted, and leaves out required ones (they are under Objectives).
+- Player proposal form: every field is labelled, and only the fields that apply to the chosen kind are shown.
+- Accepting a proposed approach is one dialog (scope, who learns it, DCs) instead of three pop-ups.
+- Archive asks for confirmation.
+- The module's windows are fully opaque, so other windows no longer show through busy boards.
+
 ## 1.0.7
 
 Audit for the kinds of problems fixed in 1.0.3–1.0.6:

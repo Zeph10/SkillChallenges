@@ -59,6 +59,16 @@ export class PlayerBoard extends ScApp {
     return this.pid ? pcs[this.pid] : null;
   }
 
+  bind() {
+    const box = this.element.querySelector(".sc-propose");
+    if (!box) return;
+    const kindSel = box.querySelector('[name="p-kind"]');
+    const sync = () => box.querySelectorAll("[data-for]").forEach(el => { el.hidden = !el.dataset.for.split(" ").includes(kindSel.value); });
+    kindSel.addEventListener("change", sync);
+    sync();
+    box.querySelector("details")?.addEventListener("toggle", ev => { this._proposeOpen = ev.target.open; });
+  }
+
   async send(cmd) {
     if (this.preview) return ui.notifications.warn(game.i18n.localize("SKILLCHALLENGES.Board.PreviewOnly"));
     return client.send(this.runId, { pid: this.pid, ...cmd });
@@ -224,12 +234,15 @@ export class PlayerBoard extends ScApp {
     if (v.status !== "active" && !mine) return "";
     const L = this.preview ? null : labels();
     const skillOpts = L ? [...Object.entries(L.skills).map(([k, l]) => opt(`skill:${k}`, l)), ...Object.entries(L.tools).map(([k, l]) => opt(`tool:${k}`, l)), ...Object.entries(L.abilities).map(([k, l]) => opt(`ability:${k}`, l))].join("") : "";
-    return `<section class="sc-propose"><details><summary>${h(t("Board.Propose"))}</summary>
-      <div class="sc-row"><select name="p-kind">${opt("approach", t("Proposal.Approach"))}${opt("newAction", t("Proposal.NewAction"))}${opt("resource", t("Proposal.Resource"))}${opt("retry", t("Proposal.Retry"))}</select>
-      <select name="p-action"><option value="">${h(t("Board.AnyAction"))}</option>${v.actions.map(a => opt(a.id, a.name)).join("")}</select>
-      <select name="p-approach"><option value="">—</option>${skillOpts}</select></div>
-      <div class="sc-row"><input type="text" name="p-name" placeholder="${h(t("Board.ProposalName"))}"> <input type="text" name="p-resource" placeholder="${h(t("Board.ProposalResource"))}"></div>
-      <textarea name="p-text" rows="2" placeholder="${h(t("Board.ProposalText"))}"></textarea>
+    // every field is labelled; fields that do not apply to the chosen kind are hidden (see bind)
+    const field = (forKinds, label, control) => `<label class="sc-f" data-for="${forKinds}"><span>${h(label)}</span>${control}</label>`;
+    return `<section class="sc-propose"><details ${this._proposeOpen ? "open" : ""}><summary>${h(t("Board.Propose"))}</summary>
+      <div class="sc-row sc-wrap">${field("approach newAction resource retry", t("Board.ProposalKind"), `<select name="p-kind">${opt("approach", t("Proposal.Approach"))}${opt("newAction", t("Proposal.NewAction"))}${opt("resource", t("Proposal.Resource"))}${opt("retry", t("Proposal.Retry"))}</select>`)}
+      ${field("approach resource retry", t("Board.ProposalAction"), `<select name="p-action"><option value="">${h(t("Board.AnyAction"))}</option>${v.actions.map(a => opt(a.id, a.name)).join("")}</select>`)}
+      ${field("approach newAction", t("Board.ProposalApproach"), `<select name="p-approach"><option value="">—</option>${skillOpts}</select>`)}
+      ${field("newAction", t("Board.ProposalName"), `<input type="text" name="p-name">`)}
+      ${field("resource", t("Board.ProposalResource"), `<input type="text" name="p-resource">`)}</div>
+      <label class="sc-f wide" data-for="approach newAction resource retry"><span>${h(t("Board.ProposalText"))}</span><textarea name="p-text" rows="2"></textarea></label>
       ${btn("propose", t("Board.SendProposal"), {}, { cls: "primary" })}
       </details>${mine ? `<ul class="sc-proposals">${mine}</ul>` : ""}</section>`;
   }
@@ -317,7 +330,7 @@ export class PlayerBoard extends ScApp {
         const approach = apRaw ? { kind: apRaw.split(":")[0], key: apRaw.split(":")[1] } : undefined;
         const text = this.val("p-text");
         if (!text?.trim()) return ui.notifications.warn(t("Board.ProposalNeedsText"));
-        const res = await this.send({ type: "propose", kind, actionId, approach, text, name: this.val("p-name") || undefined, resource: this.val("p-resource") || undefined });
+        const res = await this.send({ type: "propose", kind, actionId: kind === "newAction" ? undefined : actionId, approach: ["approach", "newAction"].includes(kind) ? approach : undefined, text, name: kind === "newAction" ? (this.val("p-name") || undefined) : undefined, resource: kind === "resource" ? (this.val("p-resource") || undefined) : undefined });
         if (res?.ok) ui.notifications.info(res.result.ack);
         return;
       }

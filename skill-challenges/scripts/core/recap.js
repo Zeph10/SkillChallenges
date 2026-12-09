@@ -64,7 +64,8 @@ export function gmRecap(run) {
   return {
     ...player,
     ending: run.ending,
-    undiscoveredBoons: allActions(run.def).filter(a => a.category === "boon" && !run.actions[a.id].resolved).map(a => ({ name: a.name, hidden: !!a.hidden })),
+    // boons nobody resolved or even attempted; required ones are already reported under Objectives
+    undiscoveredBoons: allActions(run.def).filter(a => a.category === "boon" && !a.required && !run.actions[a.id].resolved && !Object.values(run.checks).some(c => c.actionId === a.id)).map(a => ({ name: a.name, hidden: !!a.hidden })),
     hiddenActions: hiddenActions.map(a => ({ name: a.name, resolved: run.actions[a.id].resolved })),
     occurrences: Object.values(run.occurrences).map(o => ({ id: o.id, name: o.name, visibility: o.visibility, status: o.status, timing: o.timing.kind, encounter: o.encounter, gmText: o.gmText, targets: o.targets.map(t => t.name) })),
     deferredCombat: Object.values(run.occurrences).filter(o => o.timing.kind === "encounter" && !["applied", "waived", "expired", "superseded"].includes(o.status)).map(o => ({ id: o.id, name: o.name, encounter: o.encounter })),
@@ -91,7 +92,10 @@ export function recapText(recap, { gm = false } = {}) {
   if (kept.length) L.push("Gained: " + kept.join(", "));
   const lost = recap.boons.filter(b => b.lost).map(b => b.name);
   if (lost.length) L.push("Lost: " + lost.join(", "));
-  if (recap.consequences.length) L.push("Consequences: " + recap.consequences.map(c => c.name).join(", "));
+  // waived, expired or superseded consequences never happened: players don't see them, the GM sees why
+  const NOT_HAPPENED = ["waived", "expired", "superseded"];
+  const cons = gm ? recap.consequences : recap.consequences.filter(c => !NOT_HAPPENED.includes(c.status));
+  if (cons.length) L.push("Consequences: " + cons.map(c => (gm && NOT_HAPPENED.includes(c.status) ? `${c.name} (${c.status})` : c.name)).join(", "));
   L.push(`Obstacles passed: ${recap.stats.obstaclesPassed} · Threats neutralized: ${recap.stats.threatsNeutralized} · Assists that changed a result: ${recap.stats.assistsChangedTier}`);
   if (gm) {
     if (recap.deferredCombat?.length) L.push("Deferred combat effects: " + recap.deferredCombat.map(o => `${o.name}${o.encounter ? ` (${o.encounter})` : ""}`).join(", "));
