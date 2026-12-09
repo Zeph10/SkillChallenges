@@ -1,0 +1,258 @@
+{
+  "format": "skill-challenges.template",
+  "version": 2,
+  "exportedAt": "2026-12-09T00:00:00.000Z",
+  "template": {
+    "id": "preset-endure",
+    "name": "Endure the Environment",
+    "structure": {
+      "preset": "endure"
+    },
+    "description": "Survive until the storm passes. How you come out depends on what you secured.",
+    "rounds": {
+      "count": 3,
+      "openEnded": false
+    },
+    "actions": [
+      {
+        "id": "shelter",
+        "name": "Build a shelter",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "sur",
+            "abilities": [
+              "wis"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "sur"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "Nothing turns up.",
+            "effects": []
+          },
+          "partial": {
+            "text": "You find something lesser.",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "resolve"
+              },
+              {
+                "type": "flag",
+                "key": "sheltered"
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      }
+    ],
+    "consequences": [
+      {
+        "name": "Exposure",
+        "playerText": "DC 12 Constitution save or gain a level of exhaustion.",
+        "gmText": "",
+        "visibility": "public",
+        "targets": "party",
+        "timing": "immediate",
+        "save": {
+          "ability": "con",
+          "dc": 12,
+          "onSuccess": "none"
+        },
+        "damage": null,
+        "conditions": [
+          {
+            "status": "exhaustion"
+          }
+        ],
+        "stacking": "refresh",
+        "enemies": null,
+        "buff": null,
+        "narrative": "",
+        "challengeReminder": null,
+        "repeat": "every",
+        "limit": null,
+        "priority": 50,
+        "requireActualLoss": false,
+        "encounter": null,
+        "id": "exposure"
+      }
+    ],
+    "triggers": [
+      {
+        "priority": 50,
+        "repeat": "perRound",
+        "limit": null,
+        "visibility": "gm",
+        "effects": [
+          {
+            "type": "consequence",
+            "ref": "exposure"
+          }
+        ],
+        "id": "storm",
+        "name": "Storm pulse",
+        "round": "each",
+        "when": {
+          "not": {
+            "flag": "sheltered"
+          }
+        }
+      }
+    ],
+    "endings": [
+      {
+        "priority": 20,
+        "kind": "victory",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "all": [
+            {
+              "finalRoundClosing": true
+            },
+            {
+              "flag": "sheltered"
+            }
+          ]
+        },
+        "retreat": false,
+        "id": "well",
+        "name": "Weathered it well"
+      },
+      {
+        "priority": 10,
+        "kind": "neutral",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "finalRoundClosing": true
+        },
+        "retreat": false,
+        "id": "survived",
+        "name": "Survived"
+      }
+    ],
+    "schema": 2,
+    "gmNotes": "",
+    "defaults": {
+      "tiers": [
+        {
+          "key": "catastrophe",
+          "label": "Catastrophic failure",
+          "enabled": false
+        },
+        {
+          "key": "failure",
+          "label": "Failure",
+          "enabled": true
+        },
+        {
+          "key": "partial",
+          "label": "Partial success",
+          "enabled": true
+        },
+        {
+          "key": "success",
+          "label": "Success",
+          "enabled": true
+        },
+        {
+          "key": "exceptional",
+          "label": "Exceptional success",
+          "enabled": false
+        }
+      ],
+      "dcs": {
+        "failure": null,
+        "partial": 12,
+        "success": 15,
+        "exceptional": null
+      },
+      "natural": {
+        "nat1": false,
+        "nat20": false
+      },
+      "dice": {
+        "benefitCap": null,
+        "aidCap": null,
+        "baneCap": null,
+        "eligible": {
+          "check": true,
+          "save": true,
+          "damage": false
+        },
+        "expiry": "resolution",
+        "postRollHold": false
+      },
+      "visibility": {
+        "dc": "hidden",
+        "tierName": "public",
+        "effects": "public",
+        "approach": "public",
+        "label": "public"
+      },
+      "requireProficiency": false,
+      "combat": "pause",
+      "rollVisibility": "public"
+    },
+    "phases": {
+      "preparation": {
+        "enabled": true,
+        "text": ""
+      },
+      "actions": {
+        "text": ""
+      },
+      "consequences": {
+        "text": ""
+      },
+      "resolution": {
+        "text": ""
+      },
+      "roundText": {}
+    },
+    "resources": {
+      "supply": 0
+    },
+    "tracks": [],
+    "flags": {},
+    "preparations": [],
+    "fallbacks": [],
+    "texts": []
+  }
+}

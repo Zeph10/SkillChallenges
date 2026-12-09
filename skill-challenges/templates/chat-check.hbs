@@ -1,0 +1,14 @@
+<div class="skill-challenges chat-card">
+  <header><strong>{{lead}}</strong> · {{action}}</header>
+  <div class="sc-line">{{approach}}{{#if ability}} ({{ability}}){{/if}}{{#if source}} · <em>{{source}}</em>{{/if}}</div>
+  <table class="sc-math">
+    <tr><td>Roll</td><td></td><td class="num">{{native}}</td></tr>
+    {{#each contributions}}
+    <tr><td>{{this.label}}</td><td class="faces">{{this.faces}}</td><td class="num">{{this.value}}</td></tr>
+    {{/each}}
+    <tr class="total"><td>Total</td><td></td><td class="num">{{total}}</td></tr>
+  </table>
+  {{#if tier}}<div class="sc-tier">{{tier}}</div>{{/if}}
+  {{#if outcome}}<p class="sc-outcome">{{outcome}}</p>{{/if}}
+  {{#if corrections}}<p class="sc-note">Corrected by the GM.</p>{{/if}}
+</div>

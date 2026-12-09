@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import { exportTemplate } from "../skill-challenges/scripts/core/persistence.js";
+import { normalizeTemplate } from "../skill-challenges/scripts/core/schema.js";
+import { WATCHTOWER } from "../skill-challenges/scripts/core/examples/watchtower.js";
+import { PURSUIT, INFILTRATION, STARTERS } from "../skill-challenges/scripts/core/examples/structures.js";
+const out = new URL("../skill-challenges/examples/", import.meta.url);
+const write = (name, t) => fs.writeFileSync(new URL(name, out), JSON.stringify({ ...exportTemplate(normalizeTemplate(structuredClone(t))), exportedAt: "2026-12-09T00:00:00.000Z" }, null, 2));
+write("flooded-watchtower.json", WATCHTOWER);
+write("pursuit.json", PURSUIT);
+write("infiltration.json", INFILTRATION);
+for (const [k, t] of Object.entries(STARTERS)) write(`starter-${k}.json`, t);
+console.log(fs.readdirSync(out).join(" "));

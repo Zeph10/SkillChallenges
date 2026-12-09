@@ -1,0 +1,339 @@
+{
+  "format": "skill-challenges.template",
+  "version": 2,
+  "exportedAt": "2026-12-09T00:00:00.000Z",
+  "template": {
+    "id": "preset-find",
+    "name": "Find the Item",
+    "structure": {
+      "preset": "find"
+    },
+    "description": "Follow different leads until you have enough to find it.",
+    "rounds": {
+      "count": 4,
+      "openEnded": false
+    },
+    "tracks": [
+      {
+        "visibility": "public",
+        "min": 0,
+        "max": 12,
+        "start": 0,
+        "carryTo": null,
+        "objective": 10,
+        "id": "search",
+        "name": "Search"
+      }
+    ],
+    "preparations": [
+      {
+        "id": "prep-rumor",
+        "name": "Ask around",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "per",
+            "abilities": [
+              "cha"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "per"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "Your preparation yields nothing useful.",
+            "effects": []
+          },
+          "partial": {
+            "text": "You learn a little.",
+            "effects": []
+          },
+          "success": {
+            "text": "Someone mentions the cellars.",
+            "effects": [
+              {
+                "type": "unlock",
+                "target": "lead-cellar"
+              }
+            ]
+          }
+        },
+        "category": "preparation",
+        "description": "",
+        "gmNotes": "",
+        "rounds": "all",
+        "deadline": null,
+        "required": false,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      }
+    ],
+    "actions": [
+      {
+        "id": "lead-records",
+        "name": "Search the records (steady)",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "inv",
+            "abilities": [
+              "int"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "inv"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "",
+            "effects": []
+          },
+          "partial": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "search",
+                "delta": 1
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "search",
+                "delta": 2
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      },
+      {
+        "id": "lead-cellar",
+        "name": "Dig in the cellar (risky)",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "startsLocked": true,
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "ath",
+            "abilities": [
+              "str"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "ath"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "search",
+                "delta": -2
+              }
+            ]
+          },
+          "partial": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "search",
+                "delta": 2
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "search",
+                "delta": 4
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      }
+    ],
+    "endings": [
+      {
+        "priority": 20,
+        "kind": "victory",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "track": "search",
+          "op": ">=",
+          "value": 10
+        },
+        "retreat": false,
+        "id": "found",
+        "name": "Found it"
+      },
+      {
+        "priority": 10,
+        "kind": "failure",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "finalRoundClosing": true
+        },
+        "retreat": false,
+        "id": "lost",
+        "name": "The trail goes cold"
+      }
+    ],
+    "schema": 2,
+    "gmNotes": "",
+    "defaults": {
+      "tiers": [
+        {
+          "key": "catastrophe",
+          "label": "Catastrophic failure",
+          "enabled": false
+        },
+        {
+          "key": "failure",
+          "label": "Failure",
+          "enabled": true
+        },
+        {
+          "key": "partial",
+          "label": "Partial success",
+          "enabled": true
+        },
+        {
+          "key": "success",
+          "label": "Success",
+          "enabled": true
+        },
+        {
+          "key": "exceptional",
+          "label": "Exceptional success",
+          "enabled": false
+        }
+      ],
+      "dcs": {
+        "failure": null,
+        "partial": 12,
+        "success": 15,
+        "exceptional": null
+      },
+      "natural": {
+        "nat1": false,
+        "nat20": false
+      },
+      "dice": {
+        "benefitCap": null,
+        "aidCap": null,
+        "baneCap": null,
+        "eligible": {
+          "check": true,
+          "save": true,
+          "damage": false
+        },
+        "expiry": "resolution",
+        "postRollHold": false
+      },
+      "visibility": {
+        "dc": "hidden",
+        "tierName": "public",
+        "effects": "public",
+        "approach": "public",
+        "label": "public"
+      },
+      "requireProficiency": false,
+      "combat": "pause",
+      "rollVisibility": "public"
+    },
+    "phases": {
+      "preparation": {
+        "enabled": true,
+        "text": ""
+      },
+      "actions": {
+        "text": ""
+      },
+      "consequences": {
+        "text": ""
+      },
+      "resolution": {
+        "text": ""
+      },
+      "roundText": {}
+    },
+    "resources": {
+      "supply": 0
+    },
+    "flags": {},
+    "consequences": [],
+    "triggers": [],
+    "fallbacks": [],
+    "texts": []
+  }
+}

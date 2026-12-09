@@ -1,0 +1,288 @@
+{
+  "format": "skill-challenges.template",
+  "version": 2,
+  "exportedAt": "2026-12-09T00:00:00.000Z",
+  "template": {
+    "id": "preset-threats",
+    "name": "Eliminate the Threats",
+    "structure": {
+      "preset": "threats"
+    },
+    "description": "Several dangers are live at once. Choose which one can safely wait.",
+    "rounds": {
+      "count": 3,
+      "openEnded": false
+    },
+    "preparations": [],
+    "actions": [
+      {
+        "id": "threat-a",
+        "name": "First threat",
+        "category": "threat",
+        "required": true,
+        "rounds": "all",
+        "deadline": 3,
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "ath",
+            "abilities": [
+              "str"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "ath"
+          }
+        ],
+        "unresolved": {
+          "effects": [
+            {
+              "type": "consequence",
+              "ref": "timeout"
+            }
+          ]
+        },
+        "description": "",
+        "gmNotes": "",
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "outcomes": {
+          "failure": {
+            "text": "The threat remains active.",
+            "effects": []
+          },
+          "partial": {
+            "text": "The threat is negated at a cost.",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          },
+          "success": {
+            "text": "The threat is negated.",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "threat-b",
+        "name": "Second threat",
+        "category": "threat",
+        "required": true,
+        "rounds": "all",
+        "deadline": 3,
+        "stages": 2,
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "arc",
+            "abilities": [
+              "int"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "arc"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "The threat remains active.",
+            "effects": []
+          },
+          "partial": {
+            "text": "It weakens.",
+            "effects": [
+              {
+                "type": "stage"
+              }
+            ]
+          },
+          "success": {
+            "text": "One stage down.",
+            "effects": [
+              {
+                "type": "stage"
+              }
+            ]
+          }
+        },
+        "unresolved": {
+          "effects": [
+            {
+              "type": "consequence",
+              "ref": "timeout"
+            }
+          ]
+        },
+        "description": "",
+        "gmNotes": "",
+        "passable": true,
+        "persistent": false,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {}
+      }
+    ],
+    "consequences": [
+      {
+        "name": "Timeout cost",
+        "playerText": "The threats you left running catch up with you.",
+        "gmText": "",
+        "visibility": "public",
+        "targets": "party",
+        "timing": "immediate",
+        "save": null,
+        "damage": {
+          "formula": "1d6",
+          "type": "force"
+        },
+        "conditions": [],
+        "stacking": "refresh",
+        "enemies": null,
+        "buff": null,
+        "narrative": "",
+        "challengeReminder": null,
+        "repeat": "every",
+        "limit": null,
+        "priority": 50,
+        "requireActualLoss": false,
+        "encounter": null,
+        "id": "timeout"
+      }
+    ],
+    "endings": [
+      {
+        "priority": 20,
+        "kind": "victory",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "allRequiredResolved": true
+        },
+        "retreat": false,
+        "id": "win",
+        "name": "Every threat is handled"
+      },
+      {
+        "priority": 10,
+        "kind": "failure",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "finalRoundClosing": true
+        },
+        "retreat": false,
+        "id": "timeout",
+        "name": "Out of time"
+      }
+    ],
+    "schema": 2,
+    "gmNotes": "",
+    "defaults": {
+      "tiers": [
+        {
+          "key": "catastrophe",
+          "label": "Catastrophic failure",
+          "enabled": false
+        },
+        {
+          "key": "failure",
+          "label": "Failure",
+          "enabled": true
+        },
+        {
+          "key": "partial",
+          "label": "Partial success",
+          "enabled": true
+        },
+        {
+          "key": "success",
+          "label": "Success",
+          "enabled": true
+        },
+        {
+          "key": "exceptional",
+          "label": "Exceptional success",
+          "enabled": false
+        }
+      ],
+      "dcs": {
+        "failure": null,
+        "partial": 12,
+        "success": 15,
+        "exceptional": null
+      },
+      "natural": {
+        "nat1": false,
+        "nat20": false
+      },
+      "dice": {
+        "benefitCap": null,
+        "aidCap": null,
+        "baneCap": null,
+        "eligible": {
+          "check": true,
+          "save": true,
+          "damage": false
+        },
+        "expiry": "resolution",
+        "postRollHold": false
+      },
+      "visibility": {
+        "dc": "hidden",
+        "tierName": "public",
+        "effects": "public",
+        "approach": "public",
+        "label": "public"
+      },
+      "requireProficiency": false,
+      "combat": "pause",
+      "rollVisibility": "public"
+    },
+    "phases": {
+      "preparation": {
+        "enabled": true,
+        "text": ""
+      },
+      "actions": {
+        "text": ""
+      },
+      "consequences": {
+        "text": ""
+      },
+      "resolution": {
+        "text": ""
+      },
+      "roundText": {}
+    },
+    "resources": {
+      "supply": 0
+    },
+    "tracks": [],
+    "flags": {},
+    "triggers": [],
+    "fallbacks": [],
+    "texts": []
+  }
+}

@@ -1,0 +1,65 @@
+/* Skill Challenges — uses Foundry's theme variables so it follows light and dark themes. */
+.skill-challenges { --sc-gap: 6px; --sc-ok: #2e7d32; --sc-warn: #b26a00; --sc-info: #1565c0; --sc-muted: color-mix(in srgb, currentColor 55%, transparent); }
+.skill-challenges .window-content { padding: 0; }
+.skill-challenges .sc-scroll { overflow-y: auto; height: 100%; padding: 8px 10px; box-sizing: border-box; }
+.skill-challenges section { margin: 0 0 10px; padding: 6px 8px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 6px; }
+.skill-challenges h2 { margin: 0 0 4px; font-size: 1.25em; border: none; }
+.skill-challenges h3 { margin: 0 0 6px; font-size: 1.05em; border: none; }
+.skill-challenges h4 { margin: 6px 0 4px; }
+.skill-challenges .sc-row { display: flex; flex-wrap: wrap; gap: var(--sc-gap); align-items: center; margin: 4px 0; }
+.skill-challenges .sc-wrap { align-items: flex-end; }
+.skill-challenges .sc-spacer { flex: 1; }
+.skill-challenges .sc-muted { color: var(--sc-muted); font-size: 0.92em; }
+.skill-challenges .sc-badge { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 0.82em; line-height: 1.6; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.skill-challenges .sc-badge.ok { color: var(--sc-ok); border-color: var(--sc-ok); }
+.skill-challenges .sc-badge.warn { color: var(--sc-warn); border-color: var(--sc-warn); }
+.skill-challenges .sc-badge.info { color: var(--sc-info); border-color: var(--sc-info); }
+.skill-challenges .sc-badge.muted { opacity: 0.7; }
+.skill-challenges .sc-btn { width: auto; flex: 0 0 auto; padding: 0 8px; line-height: 24px; min-height: 26px; }
+.skill-challenges .sc-btn.primary { font-weight: 600; }
+.skill-challenges .sc-btn:disabled { opacity: 0.45; }
+.skill-challenges .sc-link { background: none; border: none; width: 1.6em; padding: 0; }
+.skill-challenges .sc-tab { width: auto; padding: 0 10px; }
+.skill-challenges .sc-tab.active { font-weight: 700; text-decoration: underline; }
+.skill-challenges .sc-notice { padding: 4px 6px; border-left: 3px solid var(--sc-warn); background: color-mix(in srgb, var(--sc-warn) 10%, transparent); margin: 4px 0; }
+.skill-challenges .sc-action.closed, .skill-challenges tr.closed { opacity: 0.7; }
+.skill-challenges .sc-action { padding: 6px 0; border-bottom: 1px dashed color-mix(in srgb, currentColor 20%, transparent); }
+.skill-challenges .sc-ap { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; }
+.skill-challenges .sc-ap select { width: auto; }
+.skill-challenges .sc-dcs { font-size: 0.88em; color: var(--sc-info); }
+.skill-challenges .sc-check { padding: 6px; margin: 6px 0; border-radius: 6px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.skill-challenges .sc-check-inline { display: inline-flex; align-items: center; gap: 4px; }
+.skill-challenges .sc-track { margin-right: 12px; }
+.skill-challenges table { width: 100%; border-collapse: collapse; }
+.skill-challenges td, .skill-challenges th { padding: 3px 4px; vertical-align: top; text-align: left; }
+.skill-challenges .sc-ending { border-color: var(--sc-ok); }
+.skill-challenges .sc-urgent { border-color: var(--sc-warn); }
+.skill-challenges .sc-empty { padding: 20px; text-align: center; color: var(--sc-muted); }
+.skill-challenges input[type="text"], .skill-challenges input[type="number"] { width: auto; min-width: 6em; }
+.skill-challenges textarea { width: 100%; }
+.sc-gm .sc-gm-grid { display: grid; grid-template-columns: 1fr 340px; height: 100%; }
+.sc-gm .sc-col { min-width: 0; }
+.sc-gm .sc-side { border-left: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.sc-gm .sc-toolbar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sc-gm .sc-queue li { margin-bottom: 6px; }
+.sc-gm .sc-blockers { border-color: var(--sc-warn); }
+.sc-editor .sc-editor-head { display: flex; gap: 4px; align-items: center; padding: 6px 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.sc-editor .window-content { display: flex; flex-direction: column; }
+.sc-editor .sc-scroll { flex: 1; }
+.sc-editor .sc-card { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 6px; padding: 4px 6px; margin: 6px 0; }
+.sc-editor .sc-card.open { background: color-mix(in srgb, currentColor 3%, transparent); }
+.sc-editor .sc-f { display: inline-flex; flex-direction: column; font-size: 0.85em; gap: 1px; }
+.sc-editor .sc-f.wide { display: flex; width: 100%; }
+.sc-editor .sc-f input[type="number"] { width: 6em; min-width: 0; }
+.sc-editor .sc-approach { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; padding: 2px 0 2px 14px; }
+.sc-editor .sc-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sc-editor .sc-json { font-family: monospace; font-size: 0.85em; }
+.skill-challenges .sc-errors td { border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.skill-challenges .sc-prompt { display: flex; flex-direction: column; gap: 4px; }
+.skill-challenges .sc-checkbox { display: block; }
+.skill-challenges.chat-card .sc-math { width: 100%; }
+.skill-challenges.chat-card .sc-math td.num { text-align: right; font-weight: 600; }
+.skill-challenges.chat-card .sc-math td.faces { color: var(--sc-muted, #666); font-size: 0.9em; }
+.skill-challenges.chat-card .sc-math tr.total td { border-top: 1px solid currentColor; }
+.skill-challenges.chat-card .sc-tier { font-weight: 700; margin-top: 4px; }
+.skill-challenges.chat-card header { margin-bottom: 4px; }

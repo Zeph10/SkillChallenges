@@ -1,0 +1,434 @@
+{
+  "format": "skill-challenges.template",
+  "version": 2,
+  "exportedAt": "2026-12-09T00:00:00.000Z",
+  "template": {
+    "id": "infiltration",
+    "name": "Infiltrate the Counting House",
+    "structure": {
+      "preset": "custom",
+      "name": "Infiltration"
+    },
+    "description": "Reach the ledger vault without raising the alarm.",
+    "rounds": {
+      "count": 4,
+      "openEnded": false
+    },
+    "tracks": [
+      {
+        "visibility": "public",
+        "min": 0,
+        "max": 5,
+        "start": 0,
+        "carryTo": null,
+        "objective": null,
+        "id": "access",
+        "name": "Access"
+      },
+      {
+        "visibility": "public",
+        "min": 0,
+        "max": 5,
+        "start": 0,
+        "carryTo": null,
+        "objective": null,
+        "id": "alarm",
+        "name": "Alarm"
+      }
+    ],
+    "actions": [
+      {
+        "id": "doors",
+        "name": "Slip past the doors",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "ste",
+            "abilities": [
+              "dex"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "ste"
+          },
+          {
+            "kind": "tool",
+            "key": "thief",
+            "abilities": [
+              "dex"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "thief"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "alarm",
+                "delta": 2
+              }
+            ]
+          },
+          "partial": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "access",
+                "delta": 1
+              },
+              {
+                "type": "track",
+                "track": "alarm",
+                "delta": 1
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "access",
+                "delta": 2
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      },
+      {
+        "id": "bluff",
+        "name": "Bluff the clerk",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "dec",
+            "abilities": [
+              "cha"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "dec"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "alarm",
+                "delta": 2
+              }
+            ]
+          },
+          "partial": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "access",
+                "delta": 1
+              },
+              {
+                "type": "track",
+                "track": "alarm",
+                "delta": 1
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "access",
+                "delta": 2
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      },
+      {
+        "id": "ledger",
+        "name": "Search for the ledger",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "inv",
+            "abilities": [
+              "int"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "inv"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "Nothing turns up.",
+            "effects": []
+          },
+          "partial": {
+            "text": "You find something lesser.",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "resolve"
+              },
+              {
+                "type": "item",
+                "name": "The second ledger",
+                "to": "party"
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      }
+    ],
+    "endings": [
+      {
+        "priority": 40,
+        "kind": "neutral",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "all": [
+            {
+              "track": "access",
+              "op": ">=",
+              "value": 5
+            },
+            {
+              "track": "alarm",
+              "op": ">=",
+              "value": 5
+            }
+          ]
+        },
+        "retreat": false,
+        "id": "seen",
+        "name": "In and out, but seen"
+      },
+      {
+        "priority": 30,
+        "kind": "failure",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "track": "alarm",
+          "op": ">=",
+          "value": 5
+        },
+        "retreat": false,
+        "id": "alarm",
+        "name": "The alarm is raised"
+      },
+      {
+        "priority": 20,
+        "kind": "victory",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "track": "access",
+          "op": ">=",
+          "value": 5
+        },
+        "retreat": false,
+        "id": "vault",
+        "name": "Into the vault"
+      },
+      {
+        "priority": 10,
+        "kind": "failure",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "finalRoundClosing": true
+        },
+        "retreat": false,
+        "id": "time",
+        "name": "The shift changes"
+      },
+      {
+        "priority": 0,
+        "kind": "retreat",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": null,
+        "retreat": true,
+        "id": "abort",
+        "name": "Abort and withdraw"
+      }
+    ],
+    "schema": 2,
+    "gmNotes": "",
+    "defaults": {
+      "tiers": [
+        {
+          "key": "catastrophe",
+          "label": "Catastrophic failure",
+          "enabled": false
+        },
+        {
+          "key": "failure",
+          "label": "Failure",
+          "enabled": true
+        },
+        {
+          "key": "partial",
+          "label": "Partial success",
+          "enabled": true
+        },
+        {
+          "key": "success",
+          "label": "Success",
+          "enabled": true
+        },
+        {
+          "key": "exceptional",
+          "label": "Exceptional success",
+          "enabled": false
+        }
+      ],
+      "dcs": {
+        "failure": null,
+        "partial": 12,
+        "success": 15,
+        "exceptional": null
+      },
+      "natural": {
+        "nat1": false,
+        "nat20": false
+      },
+      "dice": {
+        "benefitCap": null,
+        "aidCap": null,
+        "baneCap": null,
+        "eligible": {
+          "check": true,
+          "save": true,
+          "damage": false
+        },
+        "expiry": "resolution",
+        "postRollHold": false
+      },
+      "visibility": {
+        "dc": "hidden",
+        "tierName": "public",
+        "effects": "public",
+        "approach": "public",
+        "label": "public"
+      },
+      "requireProficiency": false,
+      "combat": "pause",
+      "rollVisibility": "public"
+    },
+    "phases": {
+      "preparation": {
+        "enabled": true,
+        "text": ""
+      },
+      "actions": {
+        "text": ""
+      },
+      "consequences": {
+        "text": ""
+      },
+      "resolution": {
+        "text": ""
+      },
+      "roundText": {}
+    },
+    "resources": {
+      "supply": 0
+    },
+    "flags": {},
+    "preparations": [],
+    "consequences": [],
+    "triggers": [],
+    "fallbacks": [],
+    "texts": []
+  }
+}

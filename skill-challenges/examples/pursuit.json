@@ -1,0 +1,465 @@
+{
+  "format": "skill-challenges.template",
+  "version": 2,
+  "exportedAt": "2026-12-09T00:00:00.000Z",
+  "template": {
+    "id": "pursuit",
+    "name": "Pursuit through the Lantern Market",
+    "structure": {
+      "preset": "custom",
+      "name": "Pursuit"
+    },
+    "description": "The constables are on your heels. Put distance between you and them.",
+    "rounds": {
+      "count": 5,
+      "openEnded": false
+    },
+    "tracks": [
+      {
+        "visibility": "public",
+        "min": 0,
+        "max": 6,
+        "start": 3,
+        "carryTo": null,
+        "objective": null,
+        "id": "distance",
+        "name": "Distance"
+      }
+    ],
+    "actions": [
+      {
+        "id": "sprint",
+        "name": "Sprint through the stalls",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "ath",
+            "abilities": [
+              "str",
+              "dex"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "ath"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "",
+            "effects": []
+          },
+          "partial": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "distance",
+                "delta": 1
+              }
+            ]
+          },
+          "success": {
+            "text": "Clean breakaway.",
+            "effects": [
+              {
+                "type": "track",
+                "track": "distance",
+                "delta": 2
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      },
+      {
+        "id": "crowd",
+        "name": "Vanish into the crowd",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "ste",
+            "abilities": [
+              "dex"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "ste"
+          },
+          {
+            "kind": "skill",
+            "key": "dec",
+            "abilities": [
+              "cha"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "dec"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "",
+            "effects": []
+          },
+          "partial": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "distance",
+                "delta": 1
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "distance",
+                "delta": 2
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      },
+      {
+        "id": "rooftops",
+        "name": "Take to the rooftops",
+        "category": "boon",
+        "required": false,
+        "rounds": "all",
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "acr",
+            "abilities": [
+              "dex"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "acr"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "distance",
+                "delta": -1
+              }
+            ]
+          },
+          "partial": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "distance",
+                "delta": 1
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "track",
+                "track": "distance",
+                "delta": 2
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      },
+      {
+        "id": "shortcut",
+        "name": "Block the pursuer's shortcut",
+        "category": "threat",
+        "required": false,
+        "rounds": "all",
+        "persistent": true,
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "ath",
+            "abilities": [
+              "str"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "ath"
+          },
+          {
+            "kind": "skill",
+            "key": "inv",
+            "abilities": [
+              "int"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "inv"
+          }
+        ],
+        "outcomes": {
+          "failure": {
+            "text": "",
+            "effects": []
+          },
+          "partial": {
+            "text": "",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          },
+          "success": {
+            "text": "",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          }
+        },
+        "description": "",
+        "gmNotes": "",
+        "deadline": null,
+        "passable": true,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      }
+    ],
+    "triggers": [
+      {
+        "priority": 10,
+        "repeat": "perRound",
+        "limit": null,
+        "visibility": "public",
+        "effects": [
+          {
+            "type": "track",
+            "track": "distance",
+            "delta": -1
+          }
+        ],
+        "id": "pursuer",
+        "name": "Pursuer closes in",
+        "round": "each",
+        "when": {
+          "action": "shortcut",
+          "is": "unresolved"
+        }
+      }
+    ],
+    "endings": [
+      {
+        "priority": 30,
+        "kind": "failure",
+        "playerText": "Hands close on your collars.",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "track": "distance",
+          "op": "<=",
+          "value": 0
+        },
+        "retreat": false,
+        "id": "captured",
+        "name": "Captured"
+      },
+      {
+        "priority": 20,
+        "kind": "victory",
+        "playerText": "You lose them in the lantern smoke.",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "track": "distance",
+          "op": ">=",
+          "value": 6
+        },
+        "retreat": false,
+        "id": "escaped",
+        "name": "Escaped"
+      },
+      {
+        "priority": 5,
+        "kind": "neutral",
+        "playerText": "Night falls and the chase breaks off.",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "finalRoundClosing": true
+        },
+        "retreat": false,
+        "id": "nightfall",
+        "name": "Lost in the night"
+      }
+    ],
+    "schema": 2,
+    "gmNotes": "",
+    "defaults": {
+      "tiers": [
+        {
+          "key": "catastrophe",
+          "label": "Catastrophic failure",
+          "enabled": false
+        },
+        {
+          "key": "failure",
+          "label": "Failure",
+          "enabled": true
+        },
+        {
+          "key": "partial",
+          "label": "Partial success",
+          "enabled": true
+        },
+        {
+          "key": "success",
+          "label": "Success",
+          "enabled": true
+        },
+        {
+          "key": "exceptional",
+          "label": "Exceptional success",
+          "enabled": false
+        }
+      ],
+      "dcs": {
+        "failure": null,
+        "partial": 12,
+        "success": 15,
+        "exceptional": null
+      },
+      "natural": {
+        "nat1": false,
+        "nat20": false
+      },
+      "dice": {
+        "benefitCap": null,
+        "aidCap": null,
+        "baneCap": null,
+        "eligible": {
+          "check": true,
+          "save": true,
+          "damage": false
+        },
+        "expiry": "resolution",
+        "postRollHold": false
+      },
+      "visibility": {
+        "dc": "hidden",
+        "tierName": "public",
+        "effects": "public",
+        "approach": "public",
+        "label": "public"
+      },
+      "requireProficiency": false,
+      "combat": "pause",
+      "rollVisibility": "public"
+    },
+    "phases": {
+      "preparation": {
+        "enabled": true,
+        "text": ""
+      },
+      "actions": {
+        "text": ""
+      },
+      "consequences": {
+        "text": ""
+      },
+      "resolution": {
+        "text": ""
+      },
+      "roundText": {}
+    },
+    "resources": {
+      "supply": 0
+    },
+    "flags": {},
+    "preparations": [],
+    "consequences": [],
+    "fallbacks": [],
+    "texts": []
+  }
+}

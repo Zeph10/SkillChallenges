@@ -1,0 +1,25 @@
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test
+      - name: Set version from tag
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          node -e "const f='skill-challenges/module.json';const m=require('./'+f);m.version='$V';m.download='https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/skill-challenges.zip';require('fs').writeFileSync(f,JSON.stringify(m,null,2))"
+      - name: Zip (module.json at the zip root)
+        run: cd skill-challenges && zip -r ../skill-challenges.zip . -x "*.DS_Store"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            skill-challenges/module.json
+            skill-challenges.zip

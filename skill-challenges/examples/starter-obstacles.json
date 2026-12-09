@@ -1,0 +1,327 @@
+{
+  "format": "skill-challenges.template",
+  "version": 2,
+  "exportedAt": "2026-12-09T00:00:00.000Z",
+  "template": {
+    "id": "preset-obstacles",
+    "name": "Bypass the Obstacles",
+    "structure": {
+      "preset": "obstacles"
+    },
+    "description": "Get through. Every round you spend makes the next gate costlier.",
+    "rounds": {
+      "count": 3,
+      "openEnded": false
+    },
+    "tracks": [
+      {
+        "visibility": "public",
+        "min": 0,
+        "max": 5,
+        "start": 0,
+        "carryTo": null,
+        "objective": null,
+        "id": "danger",
+        "name": "Danger"
+      }
+    ],
+    "actions": [
+      {
+        "id": "gate",
+        "name": "Main gate",
+        "category": "obstacle",
+        "required": true,
+        "passable": false,
+        "rounds": [
+          1
+        ],
+        "deadline": 1,
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "ath",
+            "abilities": [
+              "str"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "ath"
+          },
+          {
+            "kind": "tool",
+            "key": "thief",
+            "abilities": [
+              "dex"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "thief"
+          }
+        ],
+        "description": "",
+        "gmNotes": "",
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "outcomes": {
+          "failure": {
+            "text": "The way stays shut.",
+            "effects": []
+          },
+          "partial": {
+            "text": "You get through, at a cost.",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          },
+          "success": {
+            "text": "You get through cleanly.",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          }
+        },
+        "unresolved": {
+          "effects": [],
+          "text": ""
+        }
+      },
+      {
+        "id": "wall",
+        "name": "Crumbling wall",
+        "category": "obstacle",
+        "required": true,
+        "passable": true,
+        "rounds": [
+          2
+        ],
+        "deadline": 2,
+        "approaches": [
+          {
+            "kind": "skill",
+            "key": "acr",
+            "abilities": [
+              "dex"
+            ],
+            "dcs": {},
+            "hidden": false,
+            "requireProficiency": null,
+            "label": null,
+            "id": "acr"
+          }
+        ],
+        "unresolved": {
+          "effects": [
+            {
+              "type": "track",
+              "track": "danger",
+              "delta": 1
+            }
+          ]
+        },
+        "description": "",
+        "gmNotes": "",
+        "persistent": false,
+        "stages": 1,
+        "hidden": false,
+        "group": null,
+        "when": null,
+        "dcs": {},
+        "tiers": {},
+        "visibility": {},
+        "outcomes": {
+          "failure": {
+            "text": "The way stays shut.",
+            "effects": []
+          },
+          "partial": {
+            "text": "You get through, at a cost.",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          },
+          "success": {
+            "text": "You get through cleanly.",
+            "effects": [
+              {
+                "type": "resolve"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "triggers": [
+      {
+        "priority": 50,
+        "repeat": "perRound",
+        "limit": null,
+        "visibility": "public",
+        "effects": [
+          {
+            "type": "track",
+            "track": "danger",
+            "delta": 1
+          }
+        ],
+        "id": "rising",
+        "name": "Danger rises",
+        "round": "each",
+        "when": {
+          "track": "danger",
+          "op": "<",
+          "value": 5
+        }
+      }
+    ],
+    "fallbacks": [
+      {
+        "effects": [
+          {
+            "type": "resolve",
+            "target": "gate"
+          }
+        ],
+        "cost": {
+          "label": "Party takes a risk",
+          "resource": {
+            "key": "supply",
+            "delta": -1
+          }
+        },
+        "freshActions": null,
+        "id": "climb",
+        "name": "Climb around at a cost"
+      }
+    ],
+    "resources": {
+      "supply": 1
+    },
+    "endings": [
+      {
+        "priority": 20,
+        "kind": "victory",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "allRequiredResolved": true
+        },
+        "retreat": false,
+        "id": "through",
+        "name": "Through"
+      },
+      {
+        "priority": 10,
+        "kind": "failure",
+        "playerText": "",
+        "gmText": "",
+        "effects": [],
+        "when": {
+          "finalRoundClosing": true
+        },
+        "retreat": false,
+        "id": "stuck",
+        "name": "Turned back"
+      }
+    ],
+    "schema": 2,
+    "gmNotes": "",
+    "defaults": {
+      "tiers": [
+        {
+          "key": "catastrophe",
+          "label": "Catastrophic failure",
+          "enabled": false
+        },
+        {
+          "key": "failure",
+          "label": "Failure",
+          "enabled": true
+        },
+        {
+          "key": "partial",
+          "label": "Partial success",
+          "enabled": true
+        },
+        {
+          "key": "success",
+          "label": "Success",
+          "enabled": true
+        },
+        {
+          "key": "exceptional",
+          "label": "Exceptional success",
+          "enabled": false
+        }
+      ],
+      "dcs": {
+        "failure": null,
+        "partial": 12,
+        "success": 15,
+        "exceptional": null
+      },
+      "natural": {
+        "nat1": false,
+        "nat20": false
+      },
+      "dice": {
+        "benefitCap": null,
+        "aidCap": null,
+        "baneCap": null,
+        "eligible": {
+          "check": true,
+          "save": true,
+          "damage": false
+        },
+        "expiry": "resolution",
+        "postRollHold": false
+      },
+      "visibility": {
+        "dc": "hidden",
+        "tierName": "public",
+        "effects": "public",
+        "approach": "public",
+        "label": "public"
+      },
+      "requireProficiency": false,
+      "combat": "pause",
+      "rollVisibility": "public"
+    },
+    "phases": {
+      "preparation": {
+        "enabled": true,
+        "text": ""
+      },
+      "actions": {
+        "text": ""
+      },
+      "consequences": {
+        "text": ""
+      },
+      "resolution": {
+        "text": ""
+      },
+      "roundText": {}
+    },
+    "flags": {},
+    "preparations": [],
+    "consequences": [],
+    "texts": []
+  }
+}
