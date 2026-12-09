@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- Start dialog: participants are split into tabs (Player characters, GM's characters, NPCs) and nobody is ticked by default. NPCs include unlinked tokens on the viewed scene. Filter, tick-all and clear buttons; the start buttons stay disabled until someone is included.
+- Fixed starting a challenge: participants are built without relying on the bare `TokenDocument` global, templates are normalized before a run is created, and any failure is now reported in a notification instead of stopping silently.
+- GM board: **Play as…** opens the live player board for any participant so the GM can declare, aid and roll for GM-run PCs and NPCs.
+- NPC tool checks fall back to an ability check with the same ability when the NPC has no tool entry.
+
 ## 1.0.2
 - Removed the "maximum" compatibility caps (core "14" and dnd5e "6"). Foundry compares versions part by part, so 14.369 could read as newer than "14" and 6.0.6 as newer than "6", marking the module unavailable and switching it off.
 

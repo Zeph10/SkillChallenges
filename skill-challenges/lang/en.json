@@ -369,7 +369,10 @@
       "WhoCanAct": "Who can act",
       "WillExpire": "Will expire",
       "WillHappen": "At this round close",
-      "WithActions": "Still have actions"
+      "WithActions": "Still have actions",
+      "ActAs": "Play as…",
+      "ActAsHint": "Open the player board as any participant and act, aid and roll for them (for GM-run PCs and NPCs).",
+      "PlayerOwned": "player-owned"
     },
     "Import": {
       "Added": "Added",
@@ -474,15 +477,36 @@
       }
     },
     "Start": {
-      "Hint": "Only PCs get actions and Aid. Familiars, summons and sidekicks act through their PC. Unlinked tokens stay separate participants.",
-      "NoParticipants": "Choose at least one PC.",
+      "Hint": "Nobody is included until you tick them. GM-run PCs and NPCs are acted for from the GM board (Play as). Familiars, summons and sidekicks act through their PC. Unlinked tokens stay separate participants.",
+      "NoParticipants": "Choose at least one participant.",
       "Participants": "Participating characters",
       "Prepare": "Create (not started)",
       "Preview": "Preview player view",
       "RunName": "Run name",
       "StartNow": "Start now",
       "Title": "Start a challenge",
-      "Token": "token"
+      "Token": "token",
+      "Tab": {
+        "players": "Player characters",
+        "gm": "GM's characters",
+        "npcs": "NPCs"
+      },
+      "TabHint": {
+        "players": "Characters assigned to or owned by a player.",
+        "gm": "Character actors no player owns: test PCs and characters you run yourself.",
+        "npcs": "NPC actors in the world, plus unlinked tokens on the scene you are viewing."
+      },
+      "Empty": {
+        "players": "No player owns a character yet.",
+        "gm": "No unowned character actors.",
+        "npcs": "No NPC actors or unlinked tokens."
+      },
+      "Filter": "Filter by name",
+      "All": "Tick all shown",
+      "None": "Clear these",
+      "Count": "{n} included",
+      "Failed": "Could not start the challenge.",
+      "Missing": "{n} picked participant(s) could not be found and were left out."
     }
   }
 }

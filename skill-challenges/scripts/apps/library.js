@@ -15,7 +15,7 @@ import { importWorkbook, exportWorkbookRows, diffTemplates, mergeTemplates, SHEE
 import { workbookToSheets, sheetsToWorkbook } from "../core/xlsx-adapter.js";
 import { createRun } from "../core/engine.js";
 import { projectForPC } from "../core/projection.js";
-import { makeCtx, labels, participantFrom, candidatePCs } from "../foundry/adapter.js";
+import { makeCtx, labels, participantFrom, candidatePCs, candidateGroups } from "../foundry/adapter.js";
 import { downloadText } from "../foundry/chat.js";
 import { clone } from "../core/util.js";
 
@@ -191,35 +191,76 @@ export class LibraryApp extends ScApp {
 export class StartDialog extends ScApp {
   static DEFAULT_OPTIONS = {
     classes: ["skill-challenges", "sc-app"],
-    window: { title: "SKILLCHALLENGES.Start.Title", icon: "fa-solid fa-play" },
-    position: { width: 520, height: "auto" }
+    window: { title: "SKILLCHALLENGES.Start.Title", icon: "fa-solid fa-play", resizable: true },
+    position: { width: 560, height: "auto" }
   };
+
+  static TABS = ["players", "gm", "npcs"];
 
   constructor(template) {
     super({ id: `sc-start-${template.id}` });
     this.template = template;
-  }
-
-  candidates() {
-    const out = candidatePCs().map(a => ({ uuid: a.uuid, name: a.name, checked: true }));
-    for (const tk of canvas.tokens?.controlled ?? []) {
-      if (!tk.document.actorLink) out.push({ uuid: tk.document.uuid, name: `${tk.name} (${t("Start.Token")})`, checked: true });
-    }
-    return out;
+    this.selected = new Set();   // nobody is included until the GM ticks them
+    this.groups = candidateGroups();
+    this.tab = StartDialog.TABS.find(k => this.groups[k].length) ?? "players";
+    this.filter = "";
+    this.runName = template.name;
   }
 
   body() {
-    const c = this.candidates();
+    const g = this.groups;
+    const tabs = StartDialog.TABS.map(k => {
+      const n = g[k].filter(x => this.selected.has(x.uuid)).length;
+      return `<button type="button" class="sc-tab ${k === this.tab ? "active" : ""}" data-action="tab" data-tab="${k}">${h(t(`Start.Tab.${k}`))} <span class="sc-muted">${n ? `${n}/` : ""}${g[k].length}</span></button>`;
+    }).join("");
+    const list = g[this.tab];
+    const f = this.filter.toLowerCase();
+    const rows = list.map(x => `<label class="sc-checkbox sc-pick" data-name="${h(x.name.toLowerCase())}" ${f && !x.name.toLowerCase().includes(f) ? "hidden" : ""}>
+        <input type="checkbox" data-change="pick" value="${h(x.uuid)}" ${this.selected.has(x.uuid) ? "checked" : ""}>
+        ${x.img ? `<img src="${h(x.img)}" alt="" width="24" height="24" style="border:0;vertical-align:middle">` : ""} ${h(x.name)}${x.token ? ` <span class="sc-muted">(${h(t("Start.Token"))})</span>` : ""}</label>`).join("");
+    const n = this.selected.size;
     return `<div class="sc-start"><h3>${h(this.template.name)}</h3>
-      <label>${h(t("Start.RunName"))} <input type="text" name="runName" value="${h(this.template.name)}"></label>
-      <p>${h(t("Start.Participants"))}</p>${c.map(x => `<label class="sc-checkbox"><input type="checkbox" name="pc" value="${h(x.uuid)}" ${x.checked ? "checked" : ""}> ${h(x.name)}</label>`).join("")}
+      <label>${h(t("Start.RunName"))} <input type="text" name="runName" data-change="runName" value="${h(this.runName)}"></label>
+      <p>${h(t("Start.Participants"))}</p>
+      <div class="sc-switch">${tabs}</div>
+      <p class="sc-muted">${h(t(`Start.TabHint.${this.tab}`))}</p>
+      ${list.length > 8 ? `<input type="search" name="filter" placeholder="${h(t("Start.Filter"))}" value="${h(this.filter)}">` : ""}
+      <div class="sc-scroll" style="max-height:300px;overflow:auto">${rows || `<p class="sc-muted">${h(t(`Start.Empty.${this.tab}`))}</p>`}</div>
+      ${list.length ? `<div class="sc-row">${btn("all", t("Start.All"))} ${btn("none", t("Start.None"))}</div>` : ""}
+      <p><strong>${h(t("Start.Count", { n }))}</strong></p>
       <p class="sc-muted">${h(t("Start.Hint"))}</p>
-      <div class="sc-row">${btn("preview", t("Start.Preview"))} ${btn("create", t("Start.Prepare"))} ${btn("startNow", t("Start.StartNow"), {}, { cls: "primary" })}</div></div>`;
+      <div class="sc-row">${btn("preview", t("Start.Preview"), {}, { disabled: !n })} ${btn("create", t("Start.Prepare"), {}, { disabled: !n })} ${btn("startNow", t("Start.StartNow"), {}, { cls: "primary", disabled: !n })}</div></div>`;
   }
 
-  chosen() { return [...this.element.querySelectorAll('input[name="pc"]:checked')].map(i => i.value); }
+  bind() {
+    const box = this.element.querySelector('input[name="filter"]');
+    box?.addEventListener("input", () => {
+      this.filter = box.value;
+      const f = box.value.toLowerCase();
+      this.element.querySelectorAll(".sc-pick").forEach(r => { r.hidden = !!f && !r.dataset.name.includes(f); });
+    });
+  }
 
-  async onAction(action) {
+  onChange(kind, el) {
+    if (kind === "runName") { this.runName = el.value; return; }
+    if (kind === "pick") {
+      if (el.checked) this.selected.add(el.value); else this.selected.delete(el.value);
+      this.render();
+    }
+  }
+
+  chosen() { return [...this.selected]; }
+
+  async onAction(action, el) {
+    if (action === "tab") { this.tab = el.dataset.tab; this.filter = ""; return this.render(); }
+    if (action === "all" || action === "none") {
+      const f = this.filter.toLowerCase();
+      for (const x of this.groups[this.tab]) {
+        if (f && !x.name.toLowerCase().includes(f)) continue;
+        if (action === "all") this.selected.add(x.uuid); else this.selected.delete(x.uuid);
+      }
+      return this.render();
+    }
     const parts = this.chosen();
     if (!parts.length) return ui.notifications.warn(t("Start.NoParticipants"));
     if (action === "preview") {
@@ -227,13 +268,14 @@ export class StartDialog extends ScApp {
       for (const u of parts) { const d = await fromUuid(u); if (d) docs.push(participantFrom(d)); }
       const tmp = { participants: Object.fromEntries(docs.map(p => [p.id, p])) };
       const run = createRun(this.template, docs, makeCtx(tmp));
-      const pid = await chooseOne(t("GM.PlayerView"), t("GM.WhichPC"), docs.map(p => ({ value: p.id, label: p.name })));
+      const pid = docs.length === 1 ? docs[0].id : await chooseOne(t("GM.PlayerView"), t("GM.WhichPC"), docs.map(p => ({ value: p.id, label: p.name })));
       if (!pid) return;
       const view = projectForPC(run, makeCtx(run), pid, { labels: labels() });
       return new PlayerBoard({ runId: "preview", pid, preview: { pcs: { [pid]: view } } }).render({ force: true });
     }
-    const res = await client.call(Q.library, { op: "start", templateId: this.template.id, participants: parts, name: this.val("runName"), start: action === "startNow" });
-    if (!res?.ok) return ui.notifications.error(res?.error?.message ?? "Could not start.");
+    const res = await client.call(Q.library, { op: "start", templateId: this.template.id, participants: parts, name: this.runName, start: action === "startNow" });
+    if (!res?.ok) return ui.notifications.error(res?.error?.message ?? t("Start.Failed"));
+    if (res.missing?.length) ui.notifications.warn(t("Start.Missing", { n: res.missing.length }));
     this.close();
     GMBoard.open(res.runId);
   }

@@ -24,7 +24,7 @@ export class PlayerBoard extends ScApp {
     if (!app) {
       app = new PlayerBoard({ runId, pid });
       PlayerBoard.instances.set(runId, app);
-    }
+    } else if (pid) app.pid = pid;
     app.render({ force: true });
     client.refresh(runId).catch(() => {});
     return app;

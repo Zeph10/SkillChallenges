@@ -121,22 +121,35 @@ class Authority {
   async startRun({ templateId, participants, name, start = false }, user) {
     if (!user.isGM) return { ok: false, error: { code: "permission", message: "Only GMs start challenges." } };
     return this.enqueue(async () => {
-      const tpl = this.library.templates.find(t => t.id === templateId);
-      if (!tpl) return { ok: false, error: { code: "unknown", message: "Unknown template." } };
-      const parts = [];
-      for (const ref of participants) {
-        const doc = await fromUuid(ref);
-        if (doc) parts.push(participantFrom(doc));
+      try {
+        const tpl = this.library.templates.find(t => t.id === templateId);
+        if (!tpl) return { ok: false, error: { code: "unknown", message: this.loaded ? "Unknown template." : game.i18n.localize("SKILLCHALLENGES.Notify.NotReady") } };
+        const parts = [], seen = new Set(), missing = [];
+        for (const ref of participants ?? []) {
+          const doc = await fromUuid(ref);
+          if (!doc || (doc.documentName === "Token" && !doc.actor)) { missing.push(ref); continue; }
+          const p = participantFrom(doc);
+          if (seen.has(p.id)) continue; // the same actor picked twice (sheet and linked token)
+          seen.add(p.id);
+          parts.push(p);
+        }
+        if (!parts.length) return { ok: false, error: { code: "participants", message: game.i18n.localize("SKILLCHALLENGES.Start.NoParticipants") } };
+        const tmp = { participants: Object.fromEntries(parts.map(p => [p.id, p])) };
+        const ctx = makeCtx(tmp);
+        const run = createRun(normalizeTemplate(structuredClone(tpl)), parts, ctx, { name });
+        run.combat.mode = game.settings.get(MODULE_ID, "combatDefault");
+        if (start) {
+          const res = dispatch(run, { type: "start", user: { id: user.id, isGM: true } }, makeCtx(run));
+          if (!res.ok) console.warn(`${MODULE_ID} | run created but not started`, res.error);
+        }
+        this.runs.set(run.id, run);
+        await store.saveRun(run);
+        this.pushRun(run);
+        return { ok: true, runId: run.id, missing };
+      } catch (err) {
+        console.error(`${MODULE_ID} | could not start a challenge`, err);
+        return { ok: false, error: { code: "exception", message: `Could not start the challenge: ${err.message}` } };
       }
-      const tmp = { participants: Object.fromEntries(parts.map(p => [p.id, p])) };
-      const ctx = makeCtx(tmp);
-      const run = createRun(tpl, parts, ctx, { name });
-      run.combat.mode = game.settings.get(MODULE_ID, "combatDefault");
-      if (start) dispatch(run, { type: "start", user: { id: user.id, isGM: true } }, makeCtx(run));
-      this.runs.set(run.id, run);
-      await store.saveRun(run);
-      this.pushRun(run);
-      return { ok: true, runId: run.id };
     });
   }
 

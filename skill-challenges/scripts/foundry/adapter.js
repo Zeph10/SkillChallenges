@@ -71,7 +71,8 @@ export function ownersOf(actor) {
 
 /** Build a participant entry. Linked tokens share the actor; unlinked tokens stay distinct participants. */
 export function participantFrom(doc) {
-  const isToken = doc.documentName === "Token" || doc instanceof TokenDocument;
+  // documentName only: the bare TokenDocument global is not guaranteed in Foundry v14
+  const isToken = doc?.documentName === "Token";
   const actor = isToken ? doc.actor : doc;
   const linked = isToken ? doc.actorLink : true;
   const id = linked ? actor.id : `tok-${doc.id}`;
@@ -82,6 +83,25 @@ export function participantFrom(doc) {
     tokenUuids: isToken ? [doc.uuid] : [],
     owners: ownersOf(actor)
   };
+}
+
+/**
+ * Everyone the GM can put into a challenge, in three groups:
+ *  players – character actors assigned to or owned by a player
+ *  gm      – character actors no player owns (GM-run PCs, test characters)
+ *  npcs    – NPC actors in the world, plus unlinked tokens on the viewed scene (each is its own participant)
+ */
+export function candidateGroups() {
+  const players = candidatePCs();
+  const taken = new Set(players.map(a => a.id));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const gm = game.actors.filter(a => a.type === "character" && !taken.has(a.id)).sort(byName);
+  const npcs = game.actors.filter(a => a.type === "npc").sort(byName)
+    .map(a => ({ uuid: a.uuid, name: a.name, img: a.img }));
+  const tokens = (canvas?.scene?.tokens ?? []).filter(t => !t.actorLink && t.actor)
+    .map(t => ({ uuid: t.uuid, name: t.name, img: t.texture?.src ?? t.actor.img, token: true }));
+  const row = a => ({ uuid: a.uuid, name: a.name, img: a.img });
+  return { players: players.map(row), gm: gm.map(row), npcs: [...npcs, ...tokens] };
 }
 
 /** Candidate PCs: assigned characters first, then any character actor a player owns. */

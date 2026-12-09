@@ -91,6 +91,7 @@ export class GMBoard extends ScApp {
     if (["active", "paused"].includes(run.status)) b.push(btn("endEarly", t("GM.EndEarly")));
     b.push(btn("partyRest", t("GM.PartyRest"), {}, { title: t("GM.PartyRestHint") }));
     b.push(btn("undo", t("GM.Undo"), {}, { disabled: !run.undo?.length }));
+    b.push(btn("actAs", t("GM.ActAs"), {}, { title: t("GM.ActAsHint"), disabled: run.status === "prepared" }));
     b.push(btn("playerView", t("GM.PlayerView")));
     b.push(btn("pending", t("GM.Pending")));
     b.push(btn("combatMode", run.combat.mode === "pause" ? t("GM.CombatPause") : t("GM.CombatAlongside"), {}, { title: t("GM.CombatModeHint") }));
@@ -264,6 +265,14 @@ export class GMBoard extends ScApp {
           return this.send({ type: "undo", reason });
         }
         return;
+      }
+      case "actAs": {
+        // the GM's view carries every PC, so the live board can act for any of them (GM-run PCs and NPCs especially)
+        const order = run.order;
+        const unowned = order.filter(p => !(run.participants?.[p]?.owners?.length));
+        const pick = order.length === 1 ? order[0] : await chooseOne(t("GM.ActAs"), t("GM.WhichPC"), [...unowned, ...order.filter(p => !unowned.includes(p))].map(p => ({ value: p, label: this.name(p) + (unowned.includes(p) ? "" : ` (${t("GM.PlayerOwned")})`) })));
+        if (!pick) return;
+        return PlayerBoard.open(this.runId, { pid: pick });
       }
       case "playerView": {
         const pid = await chooseOne(t("GM.PlayerView"), t("GM.WhichPC"), run.order.map(p => ({ value: p, label: this.name(p) })));
