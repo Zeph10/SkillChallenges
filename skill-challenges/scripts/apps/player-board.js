@@ -35,7 +35,6 @@ export class PlayerBoard extends ScApp {
     this.runId = runId;
     this.pid = pid;
     this.preview = preview; // { pcs: {pid: view} } from the GM preview
-    this.form = {};
     if (!preview) this._hook = Hooks.on(`${MODULE_ID}.view`, id => { if (id === this.runId && this.rendered) this.render(); });
   }
 

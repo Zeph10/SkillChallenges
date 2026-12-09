@@ -3,6 +3,10 @@ import { SKILLS, TOOLS, ABILITY_LABELS, SKILL_ABILITY, TOOL_ABILITY } from "../s
 
 class AppStub {
   constructor(o = {}) { this.options = o; this.rendered = false; this.element = { querySelector: () => null, querySelectorAll: () => [] }; }
+  // getter-only members of the real ApplicationV2: assigning them throws in Foundry
+  get form() { return null; }
+  get id() { return this.options.id; }
+  get title() { return ""; }
   render() { this.rendered = true; return this; }
   close() {}
 }

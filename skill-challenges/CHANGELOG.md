@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+
+- Fixed the player board (Preview player view, Play as…, and the players' own board) failing to open with "Cannot set property form": it assigned a property Foundry v14 applications only expose as read-only.
+
 ## 1.0.3
 
 - Start dialog: participants are split into tabs (Player characters, GM's characters, NPCs) and nobody is ticked by default. NPCs include unlinked tokens on the viewed scene. Filter, tick-all and clear buttons; the start buttons stay disabled until someone is included.
