@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.7
+
+Audit for the kinds of problems fixed in 1.0.3–1.0.6:
+
+- The boards and start window no longer replace names Foundry's ApplicationV2 defines for itself: the static `instances` method (boards) and the static `TABS` setting (start window).
+- Document and dice classes (ChatMessage, JournalEntry, Folder, Roll, ActiveEffect) are reached through `CONFIG` and Foundry's namespaces instead of bare globals.
+- Tool checks for NPCs go back to dnd5e's own tool roll, which already handles actors without the tool.
+- New tests click every button on the GM board, each player board and the pending list at ten stages of the Flooded Watchtower walkthrough (1,073 clicks), plus every button in the library, start window and all editor tabs (154 clicks), with dialogs answered with their defaults. Any thrown error or error notification fails the test.
+
 ## 1.0.6
 
 - Fixed every per-action button (Attempt/Declare and Join group on player boards; Edit DCs, Reveal, Start group, Settle and narrative fallback on the GM board). They stored the action's ID in a `data-action` attribute that clashed with the button's own command, so the click lost track of which action it was for ("Cannot read properties of null (reading 'approaches')").

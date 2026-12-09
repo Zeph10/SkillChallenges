@@ -24,11 +24,11 @@ export class GMBoard extends ScApp {
     position: { width: 1040, height: 820 }
   };
 
-  static instances = new Map();
+  static boards = new Map();
 
   static open(runId) {
-    let app = GMBoard.instances.get(runId);
-    if (!app) { app = new GMBoard(runId); GMBoard.instances.set(runId, app); }
+    let app = GMBoard.boards.get(runId);
+    if (!app) { app = new GMBoard(runId); GMBoard.boards.set(runId, app); }
     app.render({ force: true });
     client.refresh(runId).catch(() => {});
     return app;
@@ -45,7 +45,7 @@ export class GMBoard extends ScApp {
   _onClose(o) {
     super._onClose?.(o);
     Hooks.off(`${MODULE_ID}.view`, this._hook);
-    GMBoard.instances.delete(this.runId);
+    GMBoard.boards.delete(this.runId);
   }
 
   get view() { return client.views.get(this.runId); }

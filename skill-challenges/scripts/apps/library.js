@@ -195,21 +195,21 @@ export class StartDialog extends ScApp {
     position: { width: 560, height: "auto" }
   };
 
-  static TABS = ["players", "gm", "npcs"];
+  static PICK_TABS = ["players", "gm", "npcs"];
 
   constructor(template) {
     super({ id: `sc-start-${template.id}` });
     this.template = template;
     this.selected = new Set();   // nobody is included until the GM ticks them
     this.groups = candidateGroups();
-    this.tab = StartDialog.TABS.find(k => this.groups[k].length) ?? "players";
+    this.tab = StartDialog.PICK_TABS.find(k => this.groups[k].length) ?? "players";
     this.filter = "";
     this.runName = template.name;
   }
 
   body() {
     const g = this.groups;
-    const tabs = StartDialog.TABS.map(k => {
+    const tabs = StartDialog.PICK_TABS.map(k => {
       const n = g[k].filter(x => this.selected.has(x.uuid)).length;
       return `<button type="button" class="sc-tab ${k === this.tab ? "active" : ""}" data-action="scTab" data-sc-tab="${k}">${h(t(`Start.Tab.${k}`))} <span class="sc-muted">${n ? `${n}/` : ""}${g[k].length}</span></button>`;
     }).join("");

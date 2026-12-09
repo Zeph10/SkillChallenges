@@ -31,9 +31,8 @@ export async function performNativeRoll(runId, rr) {
   if (rr.advantage) base.advantage = true;
   let rolls;
   if (rr.kind === "skill") rolls = await actor.rollSkill({ ...base, skill: rr.key }, dialog, message);
-  else if (rr.kind === "tool" && (actor.type === "character" || actor.system?.tools?.[rr.key])) rolls = await actor.rollToolCheck({ ...base, tool: rr.key }, dialog, message);
-  // NPCs usually have no tool entries: roll the frozen ability instead (proficiency was already counted as none)
-  else if (rr.kind === "tool") rolls = await actor.rollAbilityCheck({ ...base }, {}, message);
+  // dnd5e handles actors without the tool entry (NPCs) itself, rolling the chosen ability unproficient
+  else if (rr.kind === "tool") rolls = await actor.rollToolCheck({ ...base, tool: rr.key }, dialog, message);
   else if (rr.kind === "save") rolls = await actor.rollSavingThrow({ ...base, ...(rr.dc != null ? { target: rr.dc } : {}) }, {}, message);
   else rolls = await actor.rollAbilityCheck({ ...base }, {}, message);
   const roll = Array.isArray(rolls) ? rolls[0] : rolls;

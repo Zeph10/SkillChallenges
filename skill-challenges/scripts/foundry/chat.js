@@ -1,7 +1,7 @@
 /**
  * Chat output. Every card is addressed to exactly its audience; hidden DCs and unrevealed sources never appear.
  */
-import { MODULE_ID, FLAG, esc } from "./constants.js";
+import { MODULE_ID, FLAG, esc, docClass } from "./constants.js";
 import { findAction } from "../core/schema.js";
 import { tierLabel } from "../core/tiers.js";
 import { labels } from "./adapter.js";
@@ -56,9 +56,9 @@ export async function postCheckCard(run, check, diceRolls = []) {
     corrections: (check.corrections ?? []).length
   };
   const content = await render("chat-check.hbs", data);
-  await ChatMessage.create({
+  await docClass("ChatMessage").create({
     content,
-    speaker: ChatMessage.getSpeaker({ alias: run.name }),
+    speaker: docClass("ChatMessage").getSpeaker({ alias: run.name }),
     whisper,
     rolls: diceRolls,
     flags: { [FLAG]: { kind: "checkCard", runId: run.id, checkId: check.id } }
@@ -76,7 +76,7 @@ export async function postConsequenceCard(run, o) {
   }).filter(Boolean);
   const content = await render("chat-consequence.hbs", { name: o.name, text: o.playerText, lines });
   const whisper = o.visibility === "private" ? [...new Set([...gmIds(), ...ownersOfPids(run, o.targets.map(t => t.pid))])] : [];
-  await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ alias: run.name }), whisper, flags: { [FLAG]: { kind: "consequenceCard", runId: run.id } } });
+  await docClass("ChatMessage").create({ content, speaker: docClass("ChatMessage").getSpeaker({ alias: run.name }), whisper, flags: { [FLAG]: { kind: "consequenceCard", runId: run.id } } });
 }
 
 export function recapHTML(text) {
@@ -87,14 +87,14 @@ export function recapHTML(text) {
 export async function publishPlayerRecap(run, text, { where = "chat" } = {}) {
   const html = `<h3>${esc(run.name)}</h3>${recapHTML(text)}`;
   if (where === "journal") {
-    const j = await JournalEntry.create({
+    const j = await docClass("JournalEntry").create({
       name: `${run.name}: recap`,
       ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
       pages: [{ name: "Recap", type: "text", text: { content: html } }]
     });
     return j;
   }
-  return ChatMessage.create({ content: html, speaker: ChatMessage.getSpeaker({ alias: run.name }) });
+  return docClass("ChatMessage").create({ content: html, speaker: docClass("ChatMessage").getSpeaker({ alias: run.name }) });
 }
 
 /**
@@ -102,7 +102,7 @@ export async function publishPlayerRecap(run, text, { where = "chat" } = {}) {
  * inside the encrypted run; the GM may still choose to create a GM-only journal page.
  */
 export async function gmReportJournal(run, text) {
-  return JournalEntry.create({
+  return docClass("JournalEntry").create({
     name: `${run.name}: GM report`,
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     pages: [{ name: "GM report", type: "text", text: { content: recapHTML(text) } }]

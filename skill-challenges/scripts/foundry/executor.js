@@ -56,7 +56,7 @@ async function applyCondition(op) {
     return { status: "applied", detail: { refreshed: true, rounds: next } };
   }
   const eff = await actor.toggleStatusEffect(op.condition, { active: true });
-  const created = eff instanceof ActiveEffect ? eff : actor.effects.find(e => e.statuses?.has?.(op.condition));
+  const created = eff?.documentName === "ActiveEffect" ? eff : actor.effects.find(e => e.statuses?.has?.(op.condition));
   if (created) await created.update({ ...(op.rounds ? { "duration.rounds": op.rounds } : {}), [`flags.${FLAG}.delivery`]: k });
   return { status: created ? "applied" : "uncertain", detail: {} };
 }

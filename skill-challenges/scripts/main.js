@@ -91,5 +91,5 @@ const autoOpened = new Set();
 Hooks.on(`${MODULE_ID}.view`, (runId, view) => {
   if (game.user.isGM || autoOpened.has(runId)) return;
   const any = Object.values(view.pcs ?? {})[0];
-  if (any?.status === "active") { autoOpened.add(runId); if (!PlayerBoard.instances.has(runId)) PlayerBoard.open(runId); }
+  if (any?.status === "active") { autoOpened.add(runId); if (!PlayerBoard.boards.has(runId)) PlayerBoard.open(runId); }
 });

@@ -3,7 +3,7 @@
  * inside one folder. The payload is sealed with AES-GCM (see core/crypto.js) because Foundry sends world documents
  * to every client; only GMs hold the key, in their user-scoped setting.
  */
-import { MODULE_ID, FLAG, Q } from "./constants.js";
+import { MODULE_ID, FLAG, Q, docClass } from "./constants.js";
 import { generateKey, seal, open, plain, fingerprint } from "../core/crypto.js";
 import { migrateRun } from "../core/persistence.js";
 import { migrateTemplate } from "../core/schema.js";
@@ -59,7 +59,7 @@ export class Store {
 
   async folder() {
     let f = game.folders.find(x => x.type === "JournalEntry" && x.getFlag(FLAG, "kind") === "data");
-    if (!f) f = await Folder.create({ name: FOLDER_NAME, type: "JournalEntry", flags: { [FLAG]: { kind: "data" } } });
+    if (!f) f = await docClass("Folder").create({ name: FOLDER_NAME, type: "JournalEntry", flags: { [FLAG]: { kind: "data" } } });
     return f;
   }
 
@@ -80,7 +80,7 @@ export class Store {
     const existing = game.journal.find(j => j.getFlag(FLAG, "kind") === kind && (id === null || j.getFlag(FLAG, "id") === id));
     if (existing) return existing;
     const folder = await this.folder();
-    return JournalEntry.create({
+    return docClass("JournalEntry").create({
       name, folder: folder.id,
       ownership: { default: NONE() },
       flags: { [FLAG]: { kind, id } }

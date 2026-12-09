@@ -3,7 +3,7 @@
  * Other clients (players and other GMs) send commands with a targeted User#query; the authority checks the
  * sender's real permissions, executes, persists, then pushes each user only the projection they are entitled to.
  */
-import { MODULE_ID, Q, PREVIEW_COMMANDS } from "./constants.js";
+import { MODULE_ID, Q, PREVIEW_COMMANDS, RollClass } from "./constants.js";
 import { store } from "./storage.js";
 import { makeCtx, labels, participantFrom } from "./adapter.js";
 import { createRun, dispatch } from "../core/engine.js";
@@ -244,12 +244,12 @@ class Authority {
       try { dispatch(copy, cmd, ctx); } catch (e) { break; }
       if (!wantD4.length && !wantF.length) break;
       for (const _ of wantD4) {
-        const r = await new Roll("1d4").evaluate();
+        const r = await new (RollClass())("1d4").evaluate();
         rolls.push(r);
         d4s.push(r.total);
       }
       for (const f of wantF) {
-        const r = await new Roll(f).evaluate();
+        const r = await new (RollClass())(f).evaluate();
         formulas.push({ total: r.total, roll: r });
       }
     }

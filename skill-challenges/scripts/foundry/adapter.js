@@ -3,7 +3,7 @@
  * Proficiency uses the system's own calculation (expertise, half proficiency such as Jack of All Trades or
  * Remarkable Athlete, tool expertise). A flat numeric bonus never changes the multiplier.
  */
-import { MODULE_ID } from "./constants.js";
+import { MODULE_ID, RollClass } from "./constants.js";
 import { nativeAbility as fallbackNative, SKILLS, TOOLS, ABILITY_LABELS } from "../core/labels.js";
 
 export function actorFor(run, pid) {
@@ -39,7 +39,7 @@ export function makeCtx(run, extra = {}) {
     idGen: (p = "") => `${p}${foundry.utils.randomID(12)}`,
     now: () => Date.now(),
     d4: () => Math.ceil(CONFIG.Dice.randomUniform() * 4),
-    rollFormula: f => ({ total: new Roll(f).evaluateSync({ maximize: false, strict: false }).total }),
+    rollFormula: f => ({ total: new (RollClass())(f).evaluateSync({ maximize: false, strict: false }).total }),
     prof: (pid, ap, ability) => proficiency(actorFor(run, pid), ap, ability),
     abilityMod: (pid, ability) => abilityMod(actorFor(run, pid), ability),
     nativeAbility,

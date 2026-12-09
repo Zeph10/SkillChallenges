@@ -17,13 +17,13 @@ export class PlayerBoard extends ScApp {
     position: { width: 640, height: 760 }
   };
 
-  static instances = new Map();
+  static boards = new Map();
 
   static open(runId, { pid = null } = {}) {
-    let app = PlayerBoard.instances.get(runId);
+    let app = PlayerBoard.boards.get(runId);
     if (!app) {
       app = new PlayerBoard({ runId, pid });
-      PlayerBoard.instances.set(runId, app);
+      PlayerBoard.boards.set(runId, app);
     } else if (pid) app.pid = pid;
     app.render({ force: true });
     client.refresh(runId).catch(() => {});
@@ -46,7 +46,7 @@ export class PlayerBoard extends ScApp {
   _onClose(options) {
     super._onClose?.(options);
     if (this._hook) Hooks.off(`${MODULE_ID}.view`, this._hook);
-    PlayerBoard.instances.delete(this.runId);
+    PlayerBoard.boards.delete(this.runId);
   }
 
   get pcs() {

@@ -23,3 +23,7 @@ export function esc(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 }
+
+/** Document and Roll classes through CONFIG/namespaces, so nothing depends on bare globals that Foundry may retire. */
+export const docClass = name => CONFIG[name]?.documentClass ?? globalThis[name];
+export const RollClass = () => foundry.dice?.Roll ?? globalThis.Roll;
