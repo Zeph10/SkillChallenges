@@ -138,7 +138,7 @@ export class GMBoard extends ScApp {
     if (!v.blockers.length) return "";
     return `<section class="sc-blockers"><h3>${h(t("GM.Blocked"))}</h3>${v.blockers.map(b => `<div><strong>${h(b.name)}</strong>: ${h(b.reason)}<br>${h(t("GM.WithActions"))}: ${b.withActions.map(x => h(x.name)).join(", ") || "—"}</div>`).join("")}
       <div class="sc-row">${v.rulings.fallbacks.map(f => btn("fallback", f.name, { fallback: f.id })).join(" ")}
-      ${v.blockers.map(b => btn("narrative", t("GM.SettleNarrative", { name: b.name }), { action: b.actionId })).join(" ")}
+      ${v.blockers.map(b => btn("narrative", t("GM.SettleNarrative", { name: b.name }), { "action-id": b.actionId })).join(" ")}
       ${v.rulings.failureEndings.map(e => btn("failureEnding", t("GM.UseEnding", { name: e.name }), { ending: e.id })).join(" ")}</div></section>`;
   }
 
@@ -173,7 +173,7 @@ export class GMBoard extends ScApp {
       return `<tr class="${av.ok ? "" : "closed"}"><td><strong>${h(a.name)}</strong>${a.hidden ? ` ${badge(t("GM.Hidden"), "warn")}` : ""}<div class="sc-muted">${h(t(`Category.${a.category}`))}${a.required ? ` · ${t("GM.Required")}` : ""}${a.category === "obstacle" && !a.passable ? ` · ${t("GM.Impassable")}` : ""}${a.deadline ? ` · ${t("Board.Deadline", { round: a.deadline })}` : ""}</div></td>
         <td>${st.resolved ? badge(t("Action.Resolved"), "ok") : st.expired ? badge(t("Action.Expired"), "muted") : av.ok ? badge(t("Action.Open"), "info") : h(av.reason)}${a.stages > 1 ? ` ${st.stage}/${a.stages}` : ""}</td>
         <td class="sc-muted">${attempts}</td>
-        <td>${btn("editDC", t("GM.EditDC"), { action: a.id })} ${btn("revealAction", t("GM.Reveal"), { action: a.id })} ${a.group && av.ok ? btn("startGroup", t("GM.StartGroup"), { action: a.id }) : ""} ${!st.resolved ? btn("settle", t("GM.Settle"), { action: a.id }) : ""} ${completed.map(c => btn("correct", t("GM.Correct", { name: this.name(c.pid) }), { check: c.id })).join(" ")}</td></tr>`;
+        <td>${btn("editDC", t("GM.EditDC"), { "action-id": a.id })} ${btn("revealAction", t("GM.Reveal"), { "action-id": a.id })} ${a.group && av.ok ? btn("startGroup", t("GM.StartGroup"), { "action-id": a.id }) : ""} ${!st.resolved ? btn("settle", t("GM.Settle"), { "action-id": a.id }) : ""} ${completed.map(c => btn("correct", t("GM.Correct", { name: this.name(c.pid) }), { check: c.id })).join(" ")}</td></tr>`;
     }).join("");
     return `<section class="sc-actions-table"><h3>${h(t("GM.Actions"))}</h3><table><thead><tr><th>${h(t("GM.Action"))}</th><th>${h(t("GM.State"))}</th><th>${h(t("GM.Attempts"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>
       ${run.def.tracks.length ? `<div class="sc-tracks">${run.def.tracks.map(tr => `<span class="sc-track">${h(tr.name)}: <strong>${run.tracks[tr.id]}</strong>${tr.max != null ? `/${tr.max}` : ""}${tr.visibility === "gm" ? " (GM)" : ""}</span>`).join(" ")}</div>` : ""}
@@ -313,9 +313,9 @@ export class GMBoard extends ScApp {
       case "narrative": {
         const reason = await promptText(t("GM.SettleNarrative", { name: "" }), t("GM.Reason"));
         if (reason === null) return;
-        const p = await this.send({ type: "previewFallback", kind: "narrative", actionId: d.action, reason });
+        const p = await this.send({ type: "previewFallback", kind: "narrative", actionId: d.actionId, reason });
         if (!p?.ok) return;
-        return this.send({ type: "applyFallback", kind: "narrative", actionId: d.action, reason, previewSeq: p.result.previewSeq });
+        return this.send({ type: "applyFallback", kind: "narrative", actionId: d.actionId, reason, previewSeq: p.result.previewSeq });
       }
       case "failureEnding": {
         const p = await this.send({ type: "previewFallback", kind: "failureEnding", endingId: d.ending });
@@ -388,13 +388,13 @@ export class GMBoard extends ScApp {
         if (res?.ok && res.result.reconcile?.length) await showHTML(t("GM.Reconcile"), `<p>${h(t("GM.CorrectionReconcile"))}</p><ul>${res.result.reconcile.map(x => `<li>${h(x.type)} ${h(JSON.stringify(x.data))}</li>`).join("")}</ul>`);
         return;
       }
-      case "editDC": return this.editDC(d.action);
-      case "revealAction": return this.revealFor(d.action);
-      case "startGroup": return this.send({ type: "startGroup", actionId: d.action });
+      case "editDC": return this.editDC(d.actionId);
+      case "revealAction": return this.revealFor(d.actionId);
+      case "startGroup": return this.send({ type: "startGroup", actionId: d.actionId });
       case "settle": {
         const reason = await promptText(t("GM.Settle"), t("GM.Reason"));
         if (reason === null) return;
-        return this.send({ type: "settleNarratively", actionId: d.action, reason });
+        return this.send({ type: "settleNarratively", actionId: d.actionId, reason });
       }
       case "rosterMenu": return this.rosterMenu(d.pid);
       case "addParticipant": {

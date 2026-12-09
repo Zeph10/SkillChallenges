@@ -204,8 +204,8 @@ export class PlayerBoard extends ScApp {
         ${claims}${attempts}${group}
         ${(canAttempt || groupJoin) && aps ? `<div class="sc-aps">${aps}</div>` : ""}
         ${canAttempt ? `<div class="sc-row">${prep ? `<select name="ben-${h(a.id)}"><option value="">${h(t("Board.ForMyself"))}</option>${v.party.filter(p => p.pid !== v.me.pid).map(p => opt(p.pid, t("Board.ToBenefit", { name: p.name }))).join("")}</select>` : ""}
-          <input type="text" name="via-${h(a.id)}" placeholder="${h(t("Board.ViaPlaceholder"))}"> ${btn("declare", t("Board.Attempt"), { action: a.id }, { cls: "primary" })}</div>` : ""}
-        ${groupJoin ? btn("joinGroup", t("Board.JoinGroup"), { action: a.id, group: a.group.id }, { cls: "primary" }) : ""}
+          <input type="text" name="via-${h(a.id)}" placeholder="${h(t("Board.ViaPlaceholder"))}"> ${btn("declare", t("Board.Attempt"), { "action-id": a.id }, { cls: "primary" })}</div>` : ""}
+        ${groupJoin ? btn("joinGroup", t("Board.JoinGroup"), { "action-id": a.id, group: a.group.id }, { cls: "primary" }) : ""}
       </div>`;
     }).join("");
     return `<section class="sc-actions-list"><h3>${h(t("Board.Actions"))}</h3>${cards || `<p class="sc-muted">${h(t("Board.NoActions"))}</p>`}</section>`;
@@ -255,7 +255,7 @@ export class PlayerBoard extends ScApp {
       case "pass": return this.send({ type: "pass" });
       case "wait": return this.send({ type: "wait" });
       case "declare": {
-        const aid = el.dataset.action;
+        const aid = el.dataset.actionId;
         const ap = this.element.querySelector(`input[name="ap-${aid}"]:checked`)?.value;
         if (!ap) return ui.notifications.warn(t("Board.ChooseApproach"));
         const ability = this.val(`ab-${aid}-${ap}`);
@@ -264,7 +264,7 @@ export class PlayerBoard extends ScApp {
         return this.send({ type: "declare", actionId: aid, approachId: ap, ability, beneficiary, via });
       }
       case "joinGroup": {
-        const aid = el.dataset.action;
+        const aid = el.dataset.actionId;
         const ap = this.element.querySelector(`input[name="ap-${aid}"]:checked`)?.value;
         if (!ap) return ui.notifications.warn(t("Board.ChooseApproach"));
         const res = await this.send({ type: "declareGroupRoll", groupId: el.dataset.group, approachId: ap, ability: this.val(`ab-${aid}-${ap}`) });

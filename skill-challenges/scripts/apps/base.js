@@ -58,6 +58,7 @@ export function opt(value, label, selected) {
 }
 
 export function btn(action, label, data = {}, { cls = "", title = "", disabled = false, icon = "" } = {}) {
+  if ("action" in data) throw new Error("btn(): use another data key than \"action\"; it would overwrite data-action");
   const attrs = Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ");
   return `<button type="button" class="sc-btn ${cls}" data-action="${action}" ${attrs} ${title ? `title="${esc(title)}" data-tooltip="${esc(title)}"` : ""} ${disabled ? "disabled" : ""}>${icon ? `<i class="${icon}"></i> ` : ""}${esc(label)}</button>`;
 }

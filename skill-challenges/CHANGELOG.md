@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- Fixed every per-action button (Attempt/Declare and Join group on player boards; Edit DCs, Reveal, Start group, Settle and narrative fallback on the GM board). They stored the action's ID in a `data-action` attribute that clashed with the button's own command, so the click lost track of which action it was for ("Cannot read properties of null (reading 'approaches')").
+- New click-through test drives the real boards in a simulated browser.
+
 ## 1.0.5
 
 - Includes the 1.0.4 player board fix (in 1.0.3 every player board failed to open, so no character could act).
