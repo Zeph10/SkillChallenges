@@ -79,7 +79,7 @@
       "Perspective": "Character",
       "Player": "Skill challenge",
       "Preview": "player view preview",
-      "PreviewOnly": "This is a preview; nothing is sent.",
+      "PreviewOnly": "This is a read-only preview; nothing is sent. To act for a character, use Play as… on the GM board.",
       "Proficient": "proficient",
       "ProposalName": "Name of a new action (optional)",
       "ProposalNeedsText": "Add a short justification.",
@@ -110,7 +110,8 @@
       "Waiting2": "waiting",
       "WaitingGM": "waiting for GM",
       "WithdrawAid": "Withdraw Aid",
-      "YourCheck": "Your check"
+      "YourCheck": "Your check",
+      "PreviewBanner": "Read-only preview of what this player sees. Buttons here do nothing; use Play as… on the GM board to act for a character."
     },
     "Category": {
       "threat": "Threat",

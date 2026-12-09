@@ -62,7 +62,7 @@ export class EditorApp extends ScApp {
 
   body() {
     const errs = this.result.errors.length, warns = this.result.warnings.length;
-    const tabs = TABS.map(k => `<button type="button" class="sc-tab ${this.tab === k ? "active" : ""}" data-action="tab" data-tab="${k}">${h(t(`Editor.Tab.${k}`))}${k === "check" && errs ? ` (${errs})` : ""}</button>`).join("");
+    const tabs = TABS.map(k => `<button type="button" class="sc-tab ${this.tab === k ? "active" : ""}" data-action="scTab" data-sc-tab="${k}">${h(t(`Editor.Tab.${k}`))}${k === "check" && errs ? ` (${errs})` : ""}</button>`).join("");
     const status = errs ? badge(t("Editor.Errors", { n: errs }), "warn") : warns ? badge(t("Editor.Warnings", { n: warns }), "info") : badge(t("Editor.Valid"), "ok");
     return `<div class="sc-editor-head">${tabs} <span class="sc-spacer"></span>${status} ${btn("save", t("Editor.Save"), {}, { cls: "primary", disabled: !!errs })}</div>
       <div class="sc-scroll">${this[`${this.tab}Tab`]()}</div>`;
@@ -184,7 +184,7 @@ export class EditorApp extends ScApp {
     const d = el.dataset;
     const acts = this.rows[SHEETS.actions];
     switch (action) {
-      case "tab": this.tab = d.tab; return this.render();
+      case "scTab": this.tab = d.scTab; return this.render();
       case "toggle": this.open.has(d.key) ? this.open.delete(d.key) : this.open.add(d.key); return this.render();
       case "exception": this.open.add(`${d.key}|ex${d.slot}`); return this.render();
       case "addAction": {

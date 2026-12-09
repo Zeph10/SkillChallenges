@@ -102,3 +102,14 @@ test("editor renders every tab and library and pending render", () => {
   pend.items = [];
   assert.ok(pend.body().length > 50);
 });
+
+test("no app uses an action name Foundry's ApplicationV2 handles itself", async () => {
+  const fs = await import("node:fs");
+  const dir = new URL("../skill-challenges/scripts/apps/", import.meta.url);
+  for (const f of fs.readdirSync(dir)) {
+    const src = fs.readFileSync(new URL(f, dir), "utf8");
+    for (const reserved of ["close", "tab", "toggleControls"]) {
+      assert.ok(!src.includes(`data-action="${reserved}"`) && !src.includes(`btn("${reserved}"`), `${f} uses the reserved action "${reserved}"`);
+    }
+  }
+});

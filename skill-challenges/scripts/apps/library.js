@@ -211,7 +211,7 @@ export class StartDialog extends ScApp {
     const g = this.groups;
     const tabs = StartDialog.TABS.map(k => {
       const n = g[k].filter(x => this.selected.has(x.uuid)).length;
-      return `<button type="button" class="sc-tab ${k === this.tab ? "active" : ""}" data-action="tab" data-tab="${k}">${h(t(`Start.Tab.${k}`))} <span class="sc-muted">${n ? `${n}/` : ""}${g[k].length}</span></button>`;
+      return `<button type="button" class="sc-tab ${k === this.tab ? "active" : ""}" data-action="scTab" data-sc-tab="${k}">${h(t(`Start.Tab.${k}`))} <span class="sc-muted">${n ? `${n}/` : ""}${g[k].length}</span></button>`;
     }).join("");
     const list = g[this.tab];
     const f = this.filter.toLowerCase();
@@ -252,7 +252,7 @@ export class StartDialog extends ScApp {
   chosen() { return [...this.selected]; }
 
   async onAction(action, el) {
-    if (action === "tab") { this.tab = el.dataset.tab; this.filter = ""; return this.render(); }
+    if (action === "scTab") { this.tab = el.dataset.scTab; this.filter = ""; return this.render(); }
     if (action === "all" || action === "none") {
       const f = this.filter.toLowerCase();
       for (const x of this.groups[this.tab]) {

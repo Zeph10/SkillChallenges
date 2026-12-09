@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+- Includes the 1.0.4 player board fix (in 1.0.3 every player board failed to open, so no character could act).
+- Editor and start-dialog tabs no longer use Foundry's built-in `tab` action name, which could swallow those clicks.
+- Preview player view is labelled as a read-only preview, and its buttons say so instead of doing nothing silently.
+
 ## 1.0.4
 
 - Fixed the player board (Preview player view, Play as…, and the players' own board) failing to open with "Cannot set property form": it assigned a property Foundry v14 applications only expose as read-only.

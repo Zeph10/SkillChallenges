@@ -60,7 +60,7 @@ export class PlayerBoard extends ScApp {
   }
 
   async send(cmd) {
-    if (this.preview) return ui.notifications.info(game.i18n.localize("SKILLCHALLENGES.Board.PreviewOnly"));
+    if (this.preview) return ui.notifications.warn(game.i18n.localize("SKILLCHALLENGES.Board.PreviewOnly"));
     return client.send(this.runId, { pid: this.pid, ...cmd });
   }
 
@@ -70,8 +70,9 @@ export class PlayerBoard extends ScApp {
     const pcs = Object.values(this.pcs);
     const switcher = pcs.length > 1 ? `<div class="sc-switch">${h(t("Board.Perspective"))}: ${pcs.map(p => `<button type="button" class="sc-tab ${p.me.pid === v.me.pid ? "active" : ""}" data-action="perspective" data-pid="${h(p.me.pid)}">${h(p.me.name)}</button>`).join("")}</div>` : "";
     const phase = v.phase === "preparation" ? t("Phase.Preparation") : v.phase === "resolution" ? t("Phase.Resolution") : v.phase === "consequences" ? t("Phase.Consequences") : v.phase === "prepared" ? t("Phase.NotStarted") : t("Phase.Round", { round: v.round, of: v.roundCount ?? "∞" });
+    const banner = this.preview ? `<div class="sc-ending" role="note"><strong>${h(t("Board.PreviewBanner"))}</strong></div>` : "";
     return `<div class="sc-scroll">
-      ${switcher}
+      ${banner}${switcher}
       <section class="sc-head">
         <h2>${h(v.name)}</h2>
         <div class="sc-phase">${h(phase)}${v.status === "paused" ? ` · ${badge(t("Status.Paused"), "warn")}` : ""}</div>
@@ -248,6 +249,7 @@ export class PlayerBoard extends ScApp {
   async onAction(action, el) {
     const v = this.view;
     const checkId = el.dataset.check;
+    if (this.preview && action !== "perspective") return ui.notifications.warn(game.i18n.localize("SKILLCHALLENGES.Board.PreviewOnly"));
     switch (action) {
       case "perspective": this.pid = el.dataset.pid; return this.render();
       case "pass": return this.send({ type: "pass" });
