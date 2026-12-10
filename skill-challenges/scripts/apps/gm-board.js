@@ -230,7 +230,11 @@ export class GMBoard extends ScApp {
         case "unmetLoss": { const o = run.occurrences[q.occurrenceId]; return item(t("GM.UnmetLoss"), `<div>${h(o.name)}</div><div class="sc-row">${btn("waive", t("GM.Waive"), { occ: o.id })}</div>`); }
         case "reconcile": { const o = run.occurrences[q.occurrenceId]; return item(t("GM.Reconcile"), `<div>${h(o.name)}</div><div class="sc-row">${btn("reconcileOcc", t("GM.ReviewApply"), { occ: o.id }, { cls: "primary" })}</div>`, { accent: true }); }
         case "groupAdjudication": return item(t("GM.GroupNeedsYou"), `<div class="sc-row">${["failure", "partial", "success"].map(k => btn("adjudicate", tierLabel(run.def, k), { group: q.groupId, tier: k })).join(" ")}</div>`, { accent: true });
-        case "chooseEnding": return item(t("GM.ChooseEnding"), `<div class="sc-row">${q.candidates.map(id => btn("chooseEnding", run.def.endings.find(e => e.id === id)?.name ?? id, { ending: id }, { cls: "primary" })).join(" ")}</div>`, { accent: true });
+        case "chooseEnding": return item(t("GM.ChooseEnding"), `<div class="sc-ending-choices">${q.candidates.map(id => {
+          const e = run.def.endings.find(x => x.id === id);
+          const note = String(e?.gmText ?? "").trim();
+          return `<div class="sc-ending-choice">${btn("chooseEnding", e?.name ?? id, { ending: id }, { cls: "primary" })}${note ? `<p class="sc-ending-note">${h(note)}</p>` : ""}</div>`;
+        }).join("")}</div>`, { accent: true });
         case "cycle": return item(t("GM.Cycle"), `<div>${h(q.cycles.map(c => c.chain.join(" → ")).join("; "))}</div><div class="sc-row">${btn("clearCycle", t("GM.Acknowledge"))}</div>`);
         case "reminder": return item(t("GM.Reminder"), `<div>${h(q.challenge)}: ${h(q.adjustment)}</div><div class="sc-row">${btn("handleReminder", t("GM.MarkHandled"), { reminder: q.reminderId })}</div>`);
         default: return "";

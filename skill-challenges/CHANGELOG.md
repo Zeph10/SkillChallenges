@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.10
+
+- **Tied endings:** when several endings fit and you choose, the board now shows each ending's GM note under its button (for example "Choose this only if nobody is Isolated"), so the deciding rule is in front of you.
+
 ## 1.0.9 — redesign
 
 A black and orange, Apple-inspired interface. It follows Foundry's light or dark interface theme.
