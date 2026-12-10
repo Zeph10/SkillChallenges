@@ -1500,6 +1500,21 @@ on("syncOwners", (run, cmd, ctx) => {
   for (const [pid, owners] of Object.entries(cmd.owners ?? {})) if (run.participants[pid]) run.participants[pid].owners = owners.slice();
 });
 
+/** GM hard reset: this character is back where they stood when the round opened —
+ *  not passed, active, eligible, action and Aid available. Results already rolled stand. */
+on("resetParticipantRound", (run, cmd, ctx) => {
+  requireGM(cmd.user);
+  requireLive(run);
+  const p = run.participants[cmd.pid];
+  if (!p) fail("unknown", "Unknown participant.");
+  p.readiness = "none";
+  p.condition = "active";
+  p.eligible = true;
+  if (run.phase === "preparation") { p.allow.prep = true; p.allow.prepAid = true; }
+  else { p.allow.main = true; p.allow.aid = true; }
+  log(run, ctx, "roster.reset", { pid: p.id, round: run.round, reason: cmd.reason ?? "" }, { gmOnly: false });
+});
+
 on("gmRecordPass", (run, cmd, ctx) => {
   requireGM(cmd.user);
   const p = run.participants[cmd.pid];

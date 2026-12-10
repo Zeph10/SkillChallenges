@@ -785,6 +785,7 @@ export class GMBoard extends ScApp {
 
   async rosterMenu(pid) {
     const choice = await chooseOne(this.name(pid), t("GM.RosterHint"), [
+      { value: "reset", label: t("GM.ResetRound") },
       { value: "pass", label: t("GM.RecordPass") },
       { value: "down", label: t("GM.Down") },
       { value: "recover", label: t("GM.Recover") },
@@ -797,6 +798,7 @@ export class GMBoard extends ScApp {
     const p = this.run.participants[pid];
     const reason = (await promptText(this.name(pid), t("GM.Reason"))) ?? "";
     switch (choice) {
+      case "reset": return this.send({ type: "resetParticipantRound", pid, reason });
       case "pass": return this.send({ type: "gmRecordPass", pid, reason });
       case "down": return this.send({ type: "setParticipant", pid, condition: "down", reason });
       case "absent": return this.send({ type: "setParticipant", pid, condition: "absent", reason });

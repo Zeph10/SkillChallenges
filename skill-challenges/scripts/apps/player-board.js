@@ -165,7 +165,8 @@ export class PlayerBoard extends ScApp {
         <div class="sc-row">${btn("pass", t("Board.Pass"), {}, { title: t("Board.PassHint") })} ${btn("wait", t("Board.Wait"), {}, { title: t("Board.WaitHint") })}</div>`, { hot: false });
     }
     const helping = v.checks.some(c => !c.mine && c.aid?.some(a => a.pid === v.me.pid && a.status === "reserved"));
-    return card(t("Board.Status"), v.me.readiness === "passed" ? t("Board.HeroPassed") : helping ? t("Board.HeroAiding") : t("Board.HeroDone"), "", { hot: false });
+    const unpass = v.me.readiness === "passed" ? `<div class="sc-row">${btn("unpass", t("Board.Unpass"), {}, { title: t("Board.UnpassHint") })}</div>` : "";
+    return card(t("Board.Status"), v.me.readiness === "passed" ? t("Board.HeroPassed") : helping ? t("Board.HeroAiding") : t("Board.HeroDone"), unpass, { hot: false });
   }
 
   tilesHTML(v) {
@@ -349,6 +350,7 @@ export class PlayerBoard extends ScApp {
       case "perspective": this.pid = el.dataset.pid; return this.render();
       case "pass": return this.send({ type: "pass" });
       case "wait": return this.send({ type: "wait" });
+      case "unpass": return this.send({ type: "clearReadiness" });
       case "declare": {
         const aid = el.dataset.actionId;
         const ap = this.element.querySelector(`input[name="ap-${aid}"]:checked`)?.value;

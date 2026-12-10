@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 — taking back a pass
+
+- GM board: the ⋯ menu next to each character has **Reset to start of round**. It clears a pass and puts the character back to active and eligible, with their action and Aid available for this round. Results already rolled stand. It can be undone.
+- Player board: after passing, players see an **Undo pass** button so they can act this round after all.
+
 ## 1.1.1 — board fixes
 
 - GM inbox: a save die already reserved on another pending save is no longer offered again (clicking it failed with "That die is not available").
