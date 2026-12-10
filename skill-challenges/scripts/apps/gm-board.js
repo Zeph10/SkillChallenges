@@ -10,7 +10,7 @@ import { labels, participantFrom } from "../foundry/adapter.js";
 import { candidateChatRolls } from "../foundry/rolls.js";
 import { describeKey } from "../core/projection.js";
 import { allActions, findAction } from "../core/schema.js";
-import { inWindow } from "../core/engine.js";
+import { inWindow, availableOf } from "../core/engine.js";
 import { tierLabel, previewBands } from "../core/tiers.js";
 import { recaps, publishPlayerRecap, gmReportJournal, downloadText } from "../foundry/chat.js";
 import { PendingApp } from "./pending.js";
@@ -386,7 +386,7 @@ export class GMBoard extends ScApp {
     const s = o.saves?.[pid]; if (!s) return "";
     const check = run.checks[s.checkId]; if (!check) return "";
     const used = check.benefits.filter(d => ["reserved", "held"].includes(d.status)).map(d => run.awards.find(a => a.id === d.awardId)).filter(Boolean);
-    const avail = run.awards.filter(a => a.kind === "benefit" && a.status === "active" && a.count > a.spent && (a.owner === "party" || a.owner === pid) && a.eligible?.save !== false && !a.scope && !used.includes(a));
+    const avail = run.awards.filter(a => a.kind === "benefit" && a.status === "active" && availableOf(run, a) > 0 && (a.owner === "party" || a.owner === pid) && a.eligible?.save !== false && !a.scope && !used.includes(a));
     return [...used.map(a => `<span class="sc-chip on">✓ ${h(a.name ?? a.source)} +d4</span>`),
       ...avail.filter(a => a.eligible?.check === false).map(a => btn("saveBonus", `+ ${a.name ?? a.source} d4`, { check: check.id, award: a.id }, { cls: "ghost", title: t("GM.SaveBonusHint") }))].join(" ");
   }

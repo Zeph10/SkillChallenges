@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 — board fixes
+
+- GM inbox: a save die already reserved on another pending save is no longer offered again (clicking it failed with "That die is not available").
+- Player board: if someone else already attempted an action this round, clicking Attempt now says so instead of doing nothing, and the board refreshes.
+
 ## 1.1.0 — conditions, openings, switches, save dice
 
 All four are optional template features; existing templates work unchanged.

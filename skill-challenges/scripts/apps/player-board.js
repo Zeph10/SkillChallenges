@@ -356,7 +356,9 @@ export class PlayerBoard extends ScApp {
         const ability = this.val(`ab-${aid}-${ap}`);
         const beneficiary = this.val(`ben-${aid}`) || undefined;
         const via = this.val(`via-${aid}`) || undefined;
-        return this.send({ type: "declare", actionId: aid, approachId: ap, ability, beneficiary, via });
+        const res = await this.send({ type: "declare", actionId: aid, approachId: ap, ability, beneficiary, via });
+        if (res?.result?.rejected) { ui.notifications.warn(res.result.reason); this.render(); }
+        return res;
       }
       case "joinGroup": {
         const aid = el.dataset.actionId;
