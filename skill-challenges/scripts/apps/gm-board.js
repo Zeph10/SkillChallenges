@@ -70,6 +70,7 @@ export class GMBoard extends ScApp {
       <div class="sc-gm-grid">
         <div class="sc-col">
           ${this.partyHTML(run, v)}
+          ${this.switchesHTML(run)}
           ${this.dicePanel(run)}
           ${this.statsHTML(run)}
           ${this.quickAddHTML(run)}
@@ -226,7 +227,12 @@ export class GMBoard extends ScApp {
           const rows = Object.values(o.deliveries ?? {}).filter(d => d.status === "planned").map(d => `<div class="sc-delivery"><span>${h(d.label)}</span></div>`).join("");
           return item(`${t("GM.Consequence")} · ${o.name}`, `${saves ? `<div class="sc-muted">${saves}</div>` : ""}${rows}<div class="sc-row">${btn("confirmOcc", t("GM.ReviewApply"), { occ: o.id }, { cls: "primary" })} ${btn("waive", t("GM.Waive"), { occ: o.id }, { cls: "ghost" })}</div>`, { accent: true });
         }
-        case "saves": { const o = run.occurrences[q.occurrenceId]; return item(`${t("GM.SavesPending")} · ${o.name}`, q.pending.map(p => `<div class="sc-row"><span style="flex:1">${h(this.name(p))}</span>${btn("gmSave", t("GM.RollFor"), { occ: o.id, pid: p })} ${btn("gmSaveManual", t("GM.EnterTotal"), { occ: o.id, pid: p }, { cls: "ghost" })}</div>`).join("")); }
+        case "saves": { const o = run.occurrences[q.occurrenceId]; return item(`${t("GM.SavesPending")} · ${o.name}`, q.pending.map(p => `<div class="sc-row"><span style="flex:1">${h(this.name(p))}</span>${btn("gmSave", t("GM.RollFor"), { occ: o.id, pid: p })} ${btn("gmSaveManual", t("GM.EnterTotal"), { occ: o.id, pid: p }, { cls: "ghost" })}</div>${(() => { const b = this.saveBonusButtons(run, o, p); return b ? `<div class="sc-row sc-save-bonus">${b}</div>` : ""; })()}`).join("")); }
+        case "targets": {
+          const o = run.occurrences[q.occurrenceId];
+          const boxes = run.order.filter(p => run.participants[p].eligible).map(p => `<label class="sc-check-inline"><input type="checkbox" name="tg-${h(o.id)}" value="${h(p)}"> ${h(this.name(p))}</label>`).join(" ");
+          return item(`${t("GM.PickTargets")} · ${o.name}`, `<div class="sc-muted">${h(o.pickLabel ?? t("GM.PickCount", { n: o.pick }))}</div><div class="sc-row" style="flex-wrap:wrap">${boxes}</div><div class="sc-row">${btn("chooseTargets", t("GM.RollSaves"), { occ: o.id }, { cls: "primary" })}</div>`, { accent: true });
+        }
         case "unmetLoss": { const o = run.occurrences[q.occurrenceId]; return item(t("GM.UnmetLoss"), `<div>${h(o.name)}</div><div class="sc-row">${btn("waive", t("GM.Waive"), { occ: o.id })}</div>`); }
         case "reconcile": { const o = run.occurrences[q.occurrenceId]; return item(t("GM.Reconcile"), `<div>${h(o.name)}</div><div class="sc-row">${btn("reconcileOcc", t("GM.ReviewApply"), { occ: o.id }, { cls: "primary" })}</div>`, { accent: true }); }
         case "groupAdjudication": return item(t("GM.GroupNeedsYou"), `<div class="sc-row">${["failure", "partial", "success"].map(k => btn("adjudicate", tierLabel(run.def, k), { group: q.groupId, tier: k })).join(" ")}</div>`, { accent: true });
@@ -306,7 +312,7 @@ export class GMBoard extends ScApp {
       if (a.category === "preparation") return false;
       return v.availability[a.id]?.ok || inWindow(a, run.round) || Object.values(run.checks).some(c => c.actionId === a.id && c.status !== "complete" && c.status !== "superseded") || (st && !st.resolved && a.deadline === run.round);
     };
-    const list = allActions(run.def).filter(relevant);
+    const list = allActions(run.def).filter(a => (!a.lever || this.showAll) && relevant(a));
     const cards = list.map(a => {
       const st = run.actions[a.id];
       const av = v.availability[a.id];
@@ -349,10 +355,40 @@ export class GMBoard extends ScApp {
       const avatar = img && !/mystery-man/.test(img) ? `<img src="${h(img)}" alt="">` : h((p.name ?? "?").slice(0, 1).toUpperCase());
       return `<div class="sc-person"><span class="sc-avatar">${avatar}</span>
         <div class="sc-who"><strong>${h(w.name)}</strong><span>${h(s.detail)}${w.condition !== "active" ? ` · ${h(t(`Condition.${w.condition}`))}` : ""}${!w.eligible ? ` · ${h(t("GM.Ineligible"))}` : ""}</span></div>
-        ${badge(s.pill, s.cls)} ${btn("rosterMenu", "⋯", { pid: w.pid }, { cls: "ghost", title: t("GM.RosterHint") })}</div>`;
+        ${badge(s.pill, s.cls)} ${btn("rosterMenu", "⋯", { pid: w.pid }, { cls: "ghost", title: t("GM.RosterHint") })}</div>${this.conditionsRow(run, w.pid)}`;
     }).join("");
     return `<section class="sc-party"><h3>${h(t("GM.Party"))}</h3><div class="sc-group-list">${rows}</div>
       <div class="sc-row">${btn("addParticipant", t("GM.AddSelected"), {}, { cls: "ghost", title: t("GM.AddSelectedHint") })} ${btn("associate", t("GM.AssociateToken"), {}, { cls: "ghost", title: t("GM.AssociateHint") })}</div></section>`;
+  }
+
+  conditionsRow(run, pid) {
+    const defs = run.def.states ?? [];
+    if (!defs.length) return "";
+    const chips = defs.map(s => {
+      const n = run.states?.[pid]?.[s.id] ?? 0;
+      const lv = [...(s.levels ?? [])].filter(l => n >= l.at).sort((a, b) => b.at - a.at)[0];
+      return `<span class="sc-cond ${n ? "on" : ""}" title="${h(lv?.text ?? "")}">${btn("stateDown", "−", { pid, state: s.id }, { cls: "ghost", title: t("GM.CondDown") })}<span>${h(s.short ?? s.name)} <strong>${n}</strong></span>${btn("stateUp", "+", { pid, state: s.id }, { cls: "ghost", title: t("GM.CondUp") })}</span>`;
+    }).join("");
+    return `<div class="sc-conds">${chips}</div>`;
+  }
+
+  switchesHTML(run) {
+    const levers = allActions(run.def).filter(a => a.lever && (run.phase === "preparation" ? false : inWindow(a, run.round)));
+    if (!levers.length) return "";
+    const chips = levers.map(a => {
+      const on = !!run.actions[a.id]?.resolved;
+      return btn(on ? "leverOff" : "leverOn", `${on ? "● " : "○ "}${a.name.replace(/^GM( R\d+)?:\s*/, "")}`, { "action-id": a.id }, { cls: `sc-switch ${on ? "on" : ""}`, title: a.gmNotes ?? "" });
+    }).join("");
+    return `<section class="sc-switches"><h3>${h(t("GM.Switches"))}</h3><div class="sc-muted" style="font-size:12px">${h(t("GM.SwitchesHint"))}</div><div class="sc-switch-list">${chips}</div></section>`;
+  }
+
+  saveBonusButtons(run, o, pid) {
+    const s = o.saves?.[pid]; if (!s) return "";
+    const check = run.checks[s.checkId]; if (!check) return "";
+    const used = check.benefits.filter(d => ["reserved", "held"].includes(d.status)).map(d => run.awards.find(a => a.id === d.awardId)).filter(Boolean);
+    const avail = run.awards.filter(a => a.kind === "benefit" && a.status === "active" && a.count > a.spent && (a.owner === "party" || a.owner === pid) && a.eligible?.save !== false && !a.scope && !used.includes(a));
+    return [...used.map(a => `<span class="sc-chip on">✓ ${h(a.name ?? a.source)} +d4</span>`),
+      ...avail.filter(a => a.eligible?.check === false).map(a => btn("saveBonus", `+ ${a.name ?? a.source} d4`, { check: check.id, award: a.id }, { cls: "ghost", title: t("GM.SaveBonusHint") }))].join(" ");
   }
 
   dicePanel(run) {
@@ -475,6 +511,16 @@ export class GMBoard extends ScApp {
         const to = await chooseMany(t("GM.Reveal"), t("GM.RevealTo"), [{ value: "party", label: t("Board.Party") }, ...run.order.map(p => ({ value: p, label: this.name(p) }))]);
         if (!to?.length) return;
         return this.send({ type: "reveal", key: `occ:${d.occ}`, to: to.includes("party") ? "party" : to });
+      }
+      case "stateUp": return this.send({ type: "setState", pid: d.pid, state: d.state, delta: 1 });
+      case "stateDown": return this.send({ type: "setState", pid: d.pid, state: d.state, delta: -1 });
+      case "leverOn": return this.send({ type: "settleNarratively", actionId: d.actionId, reason: "switch" });
+      case "leverOff": return this.send({ type: "unsettleAction", actionId: d.actionId });
+      case "saveBonus": return this.send({ type: "requestBenefit", pid: run.checks[d.check]?.pid, checkId: d.check, awardId: d.award, count: 1 });
+      case "chooseTargets": {
+        const pids = [...this.element.querySelectorAll(`input[name="tg-${d.occ}"]:checked`)].map(x => x.value);
+        if (!pids.length) return ui.notifications.warn(t("GM.PickSomeone"));
+        return this.send({ type: "chooseTargets", occurrenceId: d.occ, pids });
       }
       case "gmSave": {
         // GM rolls natively for an NPC or absent player

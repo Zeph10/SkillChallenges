@@ -24,6 +24,7 @@ import { applyEffects } from "./effects.js";
 import { closeRound, previewRoundClose, applyFallback, previewFallback, endEarly, previewEndEarly, chooseEnding, resolveRun } from "./roundclose.js";
 import * as occ from "./occurrences.js";
 import { knows, addKnowledge, dcKey, approachRevealKey } from "./knowledge.js";
+import { initStates, changeState, stateBanes, markStateBanesUsed, findState } from "./states.js";
 
 /* ------------------------------------------------------------------ */
 /*  Run creation                                                       */
@@ -78,7 +79,8 @@ export function createRun(template, participants, ctx, { name, encounterLinks = 
     recap: null,
     undo: [],
     overrides: [],
-    reminders: []
+    reminders: [],
+    states: {}
   };
   for (const a of allActions(def)) run.actions[a.id] = freshActionState(a);
   for (const t of def.tracks) run.tracks[t.id] = t.start ?? 0;
@@ -120,6 +122,7 @@ function addParticipantState(run, p, { main, aid }) {
   };
   if (!run.order.includes(p.id)) run.order.push(p.id);
   run.knowledge[p.id] ??= {};
+  initStates(run, p.id);
 }
 
 /* ------------------------------------------------------------------ */
@@ -398,6 +401,12 @@ export function enterRound(run, ctx, n) {
     p.readiness = "none";
   }
   log(run, ctx, "round.opened", { round: n }, { gmOnly: false });
+  for (const op of run.def.openings ?? []) {
+    const rounds = op.rounds ?? (op.round != null ? [op.round] : []);
+    if (rounds !== "all" && !rounds.includes(n)) continue;
+    const pick = op.targets === "chosen" ? Math.max(1, Number(op.count ?? 1)) : null;
+    occ.queue(run, ctx, op.consequence, { source: { kind: "opening", round: n }, targets: pick ? [] : op.targets, key: `opening|${op.consequence}|r${n}`, awaitTargets: pick, pickLabel: op.label ?? null });
+  }
 }
 
 on("openConsequences", (run, cmd, ctx) => {
@@ -469,6 +478,7 @@ on("declare", (run, cmd, ctx, events) => {
   }
   if (!avail.ok) fail("unavailable", avail.reason);
   if (!hasMain(run, cmd.pid)) fail("no-action", "That character has no action available.");
+  if (action.who && !evaluate(action.who, run, { pid: cmd.pid })) fail("unavailable", "Not available to this character right now.");
   if (activeCheckFor(run, cmd.pid)) fail("busy", "That character already has a pending check.");
   // exception for a GM-approved retry is keyed on the participant
   const ap = resolveApproach(run, action, cmd.pid, cmd.approachId, cmd.user);
@@ -537,7 +547,8 @@ function newCheck(run, ctx, { type, action, pid, ap, ability, user, groupId = nu
     result: null,
     groupId,
     createdBy: user?.id ?? null,
-    pinned: null
+    pinned: null,
+    stateBanes: type === "save" ? null : stateBanes(run, pid, action)
   };
 }
 
@@ -970,6 +981,11 @@ on("submitResult", (run, cmd, ctx, events) => {
     for (let n = 0; n < d.count; n++) d.faces.push(supplied.bane?.[ni++] ?? ctx.d4());
     contributions.push({ kind: "bane", awardId: d.awardId, faces: d.faces, value: -sum(d.faces), pool: d.pool });
   }
+  if (check.stateBanes?.count) {
+    const faces = Array.from({ length: check.stateBanes.count }, () => supplied.bane?.[ni++] ?? ctx.d4());
+    contributions.push({ kind: "bane", awardId: null, condition: check.stateBanes.used, faces, value: -sum(faces), pool: "condition" });
+    markStateBanesUsed(run, check.pid, check.stateBanes.used);
+  }
   const challengeSum = sum(contributions.map(c => c.value));
   const total = cmd.includesChallengeDice ? nativeTotal : nativeTotal + challengeSum;
   check.result = {
@@ -1026,7 +1042,18 @@ on("finalize", (run, cmd, ctx, events) => {
 });
 
 function finalizeCheck(run, check, ctx, events) {
-  if (check.type === "save") return occ.finalizeSave(run, check, ctx, events);
+  if (check.type === "save") {
+    const r = occ.finalizeSave(run, check, ctx, events);
+    const o = run.occurrences[check.occurrenceId];
+    const sv = o?.save ?? {};
+    const info = { leadPid: check.pid, events, source: { kind: "save", occurrenceId: o?.id, pid: check.pid } };
+    if (r.success) applyEffects(run, ctx, sv.successEffects ?? [], info);
+    else {
+      applyEffects(run, ctx, sv.failEffects ?? [], info);
+      if (sv.failBy && r.total <= check.saveDC - Number(sv.failBy.margin ?? 5)) applyEffects(run, ctx, sv.failBy.effects ?? [], info);
+    }
+    return r;
+  }
   const action = findAction(run.def, check.actionId);
   const bands = check.frozen.bands;
   let tier = tierForTotal(bands, check.result.total);
@@ -1121,7 +1148,7 @@ on("startGroup", (run, cmd, ctx, events) => {
   const avail = actionAvailability(run, action.id);
   if (!avail.ok) fail("unavailable", avail.reason);
   if (Object.values(run.groups).some(g => g.actionId === action.id && g.round === run.round && g.status === "open")) fail("dup", "Already in progress.");
-  const roster = run.order.filter(pid => hasMain(run, pid));
+  const roster = run.order.filter(pid => hasMain(run, pid) && (!action.who || evaluate(action.who, run, { pid })));
   const g = { id: ctx.idGen("grp"), actionId: action.id, round: run.round, roster, excused: [], checks: {}, completed: [], status: roster.length ? "open" : "needs-gm", outcome: null };
   run.groups[g.id] = g;
   log(run, ctx, "group.started", { groupId: g.id, actionId: action.id, roster }, { gmOnly: false });
@@ -1559,6 +1586,29 @@ on("settleNarratively", (run, cmd, ctx, events) => {
 /* ------------------------------------------------------------------ */
 /*  Consequence occurrences (see occurrences.js)                       */
 /* ------------------------------------------------------------------ */
+
+on("unsettleAction", (run, cmd, ctx) => {
+  requireGM(cmd.user);
+  const st = run.actions[cmd.actionId];
+  if (!st) fail("unknown", "Unknown action.");
+  if (st.resolvedBy?.kind !== "narrative") fail("state", "Only a switch you set can be turned off.");
+  st.resolved = false;
+  st.resolvedBy = null;
+  log(run, ctx, "action.unsettled", { actionId: cmd.actionId }, { gmOnly: true });
+});
+
+on("setState", (run, cmd, ctx) => {
+  requireGM(cmd.user);
+  if (!findState(run.def, cmd.state)) fail("unknown", "Unknown condition.");
+  if (!run.participants[cmd.pid]) fail("unknown", "Unknown character.");
+  const logFn = (r, c, type, data, source, vis, audience) => log(r, c, `effect.${type}`, { ...data, source }, { gmOnly: vis === "gm", audience });
+  return changeState(run, ctx, cmd.pid, cmd.state, cmd.set != null ? { set: cmd.set } : { delta: cmd.delta ?? 0 }, { kind: "gm" }, logFn);
+});
+
+on("chooseTargets", (run, cmd, ctx) => {
+  requireGM(cmd.user);
+  return occ.chooseTargets(run, ctx, cmd);
+});
 
 on("submitSave", (run, cmd, ctx, events) => occ.submitSave(run, ctx, cmd, events, { canControl, requireGM, finalizeCheck }));
 on("requestSaveRoll", (run, cmd, ctx) => occ.requestSaveRoll(run, ctx, cmd, { canControl }));

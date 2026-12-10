@@ -183,6 +183,14 @@ function toPart(rest) {
 
 function parsePhrase(p, refs, ctx) {
   let m;
+  // optional guard on the acting PC: "<effect> if PC Bearer >= 1"
+  const guard = p.match(/^(.+?)\s+if\s+((?:PC|Any PC|No PC|Flag|Not flag|Track|Round|Final round)\b.*)$/i);
+  if (guard && !/^cost\s/i.test(p)) { const eff = parsePhrase(guard[1].trim(), refs, ctx); eff.when = parseCriteria(guard[2], refs); return eff; }
+  if ((m = p.match(/^condition\s+(.+?)\s*(=|\+|-)\s*(\d+)(?:\s+to\s+(self|party|lead|helpers|group))?$/i))) {
+    const eff = { type: "state", state: need(refs.resolve("state", m[1])), to: (m[4] ?? "self").toLowerCase() };
+    if (m[2] === "=") eff.set = Number(m[3]); else eff.delta = (m[2] === "-" ? -1 : 1) * Number(m[3]);
+    return eff;
+  }
   const lc = p.toLowerCase();
   if ((m = p.match(/^cost\s+(.+?)(?:\s*=>\s*(.+))?$/i))) {
     let spec = m[1].trim();
@@ -237,6 +245,9 @@ function parsePhrase(p, refs, ctx) {
     const on = rest.match(/\s+on\s+(.+)$/i);
     if (on) { eff.scope = { actionId: need(refs.resolve("action", on[1])) }; rest = rest.slice(0, on.index); }
     if (/carry forward/i.test(rest)) { eff.carryForward = true; rest = rest.replace(/carry forward/i, ""); }
+    if (/for saves/i.test(rest)) { eff.eligible = { check: false, save: true }; rest = rest.replace(/for saves/i, ""); }
+    const named = rest.match(/\s+named\s+"([^"]+)"/i);
+    if (named) { eff.name = named[1]; rest = rest.replace(named[0], ""); }
     const to = rest.match(/to\s+(self|party|helpers|beneficiary|lead)/i);
     eff.to = to ? to[1].toLowerCase() : "self";
     return eff;
@@ -297,6 +308,7 @@ function formatEffect(e, n) {
       return `Reveal clue ${n.clue(a)}${to}`;
     }
     case "consequence": return `Consequence ${n.consequence(e.ref)}`;
+    case "state": return `Condition ${n.state?.(e.state) ?? e.state} ${e.set != null ? `= ${e.set}` : (e.delta < 0 ? `-${-e.delta}` : `+${e.delta}`)}${e.to && e.to !== "self" ? ` to ${e.to}` : ""}`;
     case "trigger": return `Trigger ${n.trigger(e.ref)}`;
     case "text": return `Text: ${e.text}`;
     case "reminder": return `Reminder ${e.challenge}: ${e.adjustment}`;
@@ -342,6 +354,14 @@ function atom(s, refs) {
   if ((m = s.match(/^flag\s+([^=]+?)(?:\s*=\s*(.+))?$/i))) return m[2] === undefined ? { flag: m[1].trim() } : { flag: m[1].trim(), eq: /^true$/i.test(m[2]) ? true : /^false$/i.test(m[2]) ? false : m[2] };
   if ((m = s.match(/^track\s+(.+?)\s*(>=|<=|==|=|>|<|!=)\s*(-?\d+)$/i))) return { track: need(refs.resolve("track", m[1])), op: m[2] === "=" ? "==" : m[2], value: Number(m[3]) };
   if ((m = s.match(/^resource\s+(\S+)\s*(>=|<=|==|=|>|<)\s*(-?\d+)$/i))) return { resource: m[1], op: m[2] === "=" ? "==" : m[2], value: Number(m[3]) };
+  if ((m = s.match(/^(any pc|no pc|pc)\s+(.+?)\s*(>=|<=|==|=|>|<|!=)\s*(-?\d+)$/i))) {
+    const id = need(refs.resolve("state", m[2]));
+    const op = m[3] === "=" ? "==" : m[3], value = Number(m[4]);
+    const who = m[1].toLowerCase();
+    if (who === "pc") return { selfState: id, op, value };
+    if (who === "any pc") return { anyState: id, op, value };
+    return { not: { anyState: id, op, value } };
+  }
   if ((m = s.match(/^item\s+(.+)$/i))) return { item: m[1].trim() };
   if ((m = s.match(/^action\s+(.+?)\s+(resolved|unresolved|attempted|unattempted)$/i))) return { action: need(refs.resolve("action", m[1])), is: m[2].toLowerCase() };
   throw new Error(`Cannot read condition "${s}".`);
@@ -361,6 +381,9 @@ export function formatCriteria(c, n) {
   if (c.resource) return `Resource ${c.resource} ${c.op ?? ">="} ${c.value ?? 1}`;
   if (c.item) return `Item ${c.item}`;
   if (c.action) return `Action ${n.action(c.action)} ${c.is ?? "resolved"}`;
+  if (c.selfState) return `PC ${n.state?.(c.selfState) ?? c.selfState} ${c.op ?? ">="} ${c.value ?? 1}`;
+  if (c.anyState) return `Any PC ${n.state?.(c.anyState) ?? c.anyState} ${c.op ?? ">="} ${c.value ?? 1}`;
+  if (c.not?.anyState) return `No PC ${n.state?.(c.not.anyState) ?? c.not.anyState} ${c.not.op ?? ">="} ${c.not.value ?? 1}`;
   throw new Error(`Cannot express condition ${JSON.stringify(c)} in a cell.`);
 }
 
@@ -781,6 +804,7 @@ export function exportWorkbookRows(tpl) {
   const dupNames = new Set([...nameOf.values()].filter((n, i, arr) => arr.indexOf(n) !== i));
   const names = {
     action: id => (dupNames.has(nameOf.get(id)) ? id : nameOf.get(id) ?? id),
+    state: id => (t.states ?? []).find(x => x.id === id)?.name ?? id,
     track: id => t.tracks.find(x => x.id === id)?.name ?? id,
     consequence: id => t.consequences.find(x => x.id === id)?.name ?? id,
     trigger: id => t.triggers.find(x => x.id === id)?.name ?? id,

@@ -150,7 +150,9 @@
       "ProposeSummary": "Have another idea? Suggest a skill, spell or new action",
       "Scene": "The scene",
       "InUse": "In use",
-      "RollApproach": "Roll {approach}"
+      "RollApproach": "Roll {approach}",
+      "Conditions": "Your condition",
+      "SaveBonusHint": "Add this die to your save before you roll"
     },
     "Category": {
       "threat": "Threat",
@@ -459,7 +461,16 @@
         "Waiting": "Waiting to see",
         "ActAid": "Action and Aid ready",
         "Act": "Action ready"
-      }
+      },
+      "CondDown": "Lower this condition",
+      "CondUp": "Raise this condition",
+      "Switches": "GM switches",
+      "SwitchesHint": "Your calls for this round. They take effect when you close the round; click again to turn one off.",
+      "SaveBonusHint": "Add this die to the save before it is rolled",
+      "PickTargets": "Pick targets",
+      "PickCount": "Pick {n}.",
+      "RollSaves": "Request saves",
+      "PickSomeone": "Pick at least one character."
     },
     "Import": {
       "Added": "Added",

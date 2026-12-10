@@ -10,8 +10,11 @@
  *   { finalRoundClosing: true }           this boundary closes the authored final round
  *   { allRequiredResolved: true }
  *   { always: true }
+ *   { selfState: id, op, value }         the acting PC's condition (extra.pid)
+ *   { anyState: id, op, value }          any participant's condition
  * Evaluated against current values only (crossing a threshold mid-round secures nothing).
  */
+import { evalStateAtom } from "./states.js";
 export function evaluate(c, run, extra = {}) {
   if (c === null || c === undefined) return true;
   if (Array.isArray(c)) return c.every(x => evaluate(x, run, extra));
@@ -38,6 +41,7 @@ export function evaluate(c, run, extra = {}) {
   if (c.round != null) return run.round === c.round;
   if (c.roundAtLeast != null) return run.round >= c.roundAtLeast;
   if (c.finalRoundClosing) return !!extra.finalRoundClosing;
+  if (c.selfState || c.anyState) return !!evalStateAtom(c, run, extra);
   if (c.allRequiredResolved) {
     return run.def.actions.filter(a => a.required).every(a => run.actions[a.id]?.resolved);
   }
@@ -73,6 +77,9 @@ export function describe(c, def) {
   if (c.roundAtLeast != null) return `round ≥ ${c.roundAtLeast}`;
   if (c.finalRoundClosing) return "the final round closes";
   if (c.allRequiredResolved) return "every required action is resolved";
+  const stName = id => def?.states?.find(s => s.id === id)?.name ?? id;
+  if (c.selfState) return `this PC's ${stName(c.selfState)} ${c.op ?? ">="} ${c.value ?? 1}`;
+  if (c.anyState) return `any PC's ${stName(c.anyState)} ${c.op ?? ">="} ${c.value ?? 1}`;
   return JSON.stringify(c);
 }
 

@@ -38,7 +38,7 @@ function normalizeTiming(t) {
 }
 
 /** Queue an occurrence. The idempotency key prevents duplicates on replay or repeated previews. */
-export function queue(run, ctx, consId, { source = {}, info = null, targets, timing, key, onPaid = null } = {}) {
+export function queue(run, ctx, consId, { source = {}, info = null, targets, timing, key, onPaid = null, awaitTargets = null, pickLabel = null } = {}) {
   const cons = run.def.consequences.find(c => c.id === consId);
   if (!cons) fail("unknown", `Unknown consequence ${consId}.`);
   const idemKey = key ?? `${consId}|${source.kind ?? ""}|${source.checkId ?? source.actionId ?? source.triggerId ?? ""}|${source.costId ?? ""}|r${source.round ?? run.round}`;
@@ -83,9 +83,24 @@ export function queue(run, ctx, consId, { source = {}, info = null, targets, tim
   };
   run.occurrences[o.id] = o;
   logOcc(run, ctx, "queued", { name: o.name, timing: tm.kind, targets: o.targets.map(t => t.pid) }, o);
-  if (tm.kind === "immediate") activate(run, ctx, o);
+  if (awaitTargets) { o.status = "awaiting-targets"; o.pick = awaitTargets; o.pickLabel = pickLabel; logOcc(run, ctx, "awaitingTargets", { count: awaitTargets }, o); }
+  else if (tm.kind === "immediate") activate(run, ctx, o);
   else if (tm.kind === "encounter") o.status = "pending";
   return o;
+}
+
+/** GM picks who an opening hazard targets, then saves are requested. */
+export function chooseTargets(run, ctx, cmd) {
+  const o = run.occurrences[cmd.occurrenceId];
+  if (!o) fail("unknown", "Unknown consequence.");
+  if (o.status !== "awaiting-targets") fail("state", "Targets are already chosen.");
+  const pids = [...new Set(cmd.pids ?? [])].filter(p => run.participants[p]);
+  if (!pids.length) fail("targets", "Choose at least one character.");
+  o.targets = pids.map(pid => ({ pid, name: run.participants[pid].name, actorUuid: run.participants[pid].actorUuid ?? null }));
+  o.status = "scheduled";
+  logOcc(run, ctx, "targetsChosen", { targets: pids }, o);
+  activate(run, ctx, o);
+  return { targets: pids };
 }
 
 /** Due now: request saves, or plan directly. */

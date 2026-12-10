@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 — conditions, openings, switches, save dice
+
+All four are optional template features; existing templates work unchanged.
+
+- **Per-character conditions** (`states` in the template): small counters such as Fragmentation, Hypnosis or Possession. They show as chips under each PC on the GM board (− / + to adjust, Undo to revert); each player sees their own (or the whole party's, per condition). Conditions can add Bane Dice automatically (optionally only on tagged actions, or once per round), limit who can take an action (`who`, e.g. `PC Isolated >= 1`), and appear in criteria (`Any PC …`, `No PC …`), so endings can decide themselves. New effect phrase: `Condition <name> +1 [to party]`, and any effect can take a guard: `… if PC Rod bearer >= 1`.
+- **Round-opening saves and hazards** (`openings`): consequences that fire as a round opens, including round 1. Saves can change conditions on failure, on a failure by a margin, or on success. With `targets: "chosen"`, the GM picks who is hit in the inbox before saves are requested.
+- **GM switch panel:** actions marked `lever` leave the action list and become one-click switches for the current round (click again to turn one off).
+- **One-click save dice:** `Benefit N to party for saves named "Steadied"` creates save-only dice that appear as + buttons on every pending save card, for the GM and the player.
+
 ## 1.0.10
 
 - **Tied endings:** when several endings fit and you choose, the board now shows each ending's GM note under its button (for example "Choose this only if nobody is Isolated"), so the deciding rule is in front of you.

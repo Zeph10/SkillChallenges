@@ -6,6 +6,8 @@ import { findAction } from "./schema.js";
 import { clamp, fail } from "./util.js";
 import { addKnowledge } from "./knowledge.js";
 import * as occ from "./occurrences.js";
+import { changeState } from "./states.js";
+import { evaluate } from "./criteria.js";
 
 function logEffect(run, ctx, type, data, source, visibility = "public", audience = null) {
   run.seq += 1;
@@ -64,6 +66,8 @@ export function applyEffects(run, ctx, effects, info) {
 
 export function applyEffect(run, ctx, eff, info) {
   const source = info.source ?? {};
+  // optional guard on the acting PC ("... if PC Bearer >= 1")
+  if (eff.when && !evaluate(eff.when, run, { pid: info.leadPid })) return;
   const vis = eff.visibility ?? "public";
   const targetId = eff.target ?? info.action?.id;
   switch (eff.type) {
@@ -125,6 +129,7 @@ export function applyEffect(run, ctx, eff, info) {
           source: info.action ? `${info.action.name}` : (source.kind ?? "effect"),
           sourceVisibility: vis === "gm" ? "gm" : "public",
           carryForward: !!eff.carryForward,
+          name: eff.name ?? null,
           eligible: eff.eligible ?? (eff.type === "advantage" ? { check: true, save: false } : { ...run.def.defaults.dice.eligible }),
           scope: eff.scope ?? null,
           expiry: eff.expiry ?? (eff.carryForward ? "longRest" : run.def.defaults.dice.expiry),
@@ -159,6 +164,9 @@ export function applyEffect(run, ctx, eff, info) {
       break;
     case "text":
       logEffect(run, ctx, "text", { text: eff.text }, source, vis);
+      break;
+    case "state":
+      for (const pid of recipients(run, eff.to ?? "self", info)) changeState(run, ctx, pid, eff.state, { delta: eff.delta ?? 0, set: eff.set ?? null }, source, logEffect);
       break;
     case "trigger":
       // chains are evaluated by the round-close cycle detector; outside a close we fire once

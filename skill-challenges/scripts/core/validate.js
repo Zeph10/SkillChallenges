@@ -7,7 +7,7 @@ import { effectiveBands } from "./tiers.js";
 import { references } from "./criteria.js";
 import { ABILITIES, CATEGORIES } from "./util.js";
 
-export const EFFECT_TYPES = ["resolve", "stage", "availableLater", "unlock", "lock", "expire", "track", "flag", "resource", "item", "loseItem", "benefit", "bane", "advantage", "reveal", "consequence", "cost", "text", "trigger", "reminder"];
+export const EFFECT_TYPES = ["resolve", "stage", "availableLater", "unlock", "lock", "expire", "track", "flag", "resource", "item", "loseItem", "benefit", "bane", "advantage", "reveal", "consequence", "cost", "text", "trigger", "reminder", "state"];
 const KINDS = ["skill", "tool", "ability"];
 const TIMINGS = ["immediate", "roundClose", "afterChallenge", "encounter"];
 const TARGETS = ["lead", "party", "helpers", "encounter"];
@@ -120,6 +120,10 @@ export function validateTemplate(t, { participants = null, skills = null, tools 
     if (f.cost?.consequence && !consIds.has(f.cost.consequence)) err(`fallbacks[${f.name}].cost`, `Unknown consequence "${f.cost.consequence}".`);
     for (const id of f.freshActions?.actions ?? []) if (!actionIds.has(id)) err(`fallbacks[${f.name}].freshActions`, `Unknown action "${id}".`);
   }
+  for (const c of t.consequences ?? []) {
+    if (c.save) { checkEffects(c.save.successEffects, `consequences[${c.name}].save.success`); checkEffects(c.save.failEffects, `consequences[${c.name}].save.fail`); checkEffects(c.save.failBy?.effects, `consequences[${c.name}].save.failBy`); }
+  }
+  for (const op of t.openings ?? []) if (!consIds.has(op.consequence)) err("openings", `Unknown consequence "${op.consequence}".`);
   for (const tr of t.tracks ?? []) {
     if (tr.carryTo && !trackIds.has(tr.carryTo)) err(`tracks[${tr.name}].carryTo`, `Unknown track "${tr.carryTo}".`);
     if (tr.min != null && tr.max != null && tr.min > tr.max) err(`tracks[${tr.name}]`, "Minimum is above maximum.");
@@ -143,6 +147,7 @@ export function validateTemplate(t, { participants = null, skills = null, tools 
       if (e.type === "track" && !trackIds.has(e.track)) err(p, `Unknown track "${e.track}".`);
       if (e.type === "track" && e.carryTo && !trackIds.has(e.carryTo)) err(p, `Unknown carry destination "${e.carryTo}".`);
       if (e.type === "consequence" && !consIds.has(e.ref)) err(p, `Unknown consequence "${e.ref}".`);
+      if (e.type === "state" && !(t.states ?? []).some(x => x.id === e.state)) err(p, `Unknown condition "${e.state}".`);
       if (e.type === "trigger" && !triggerIds.has(e.ref)) err(p, `Unknown trigger "${e.ref}".`);
       if (e.type === "cost") {
         if (e.consequence && !consIds.has(e.consequence)) err(p, `Unknown consequence "${e.consequence}".`);

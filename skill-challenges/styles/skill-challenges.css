@@ -257,3 +257,18 @@ body.theme-light .sc-chat {
 .skill-challenges .sc-ending-choices { display: flex; flex-direction: column; gap: 8px; }
 .skill-challenges .sc-ending-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .skill-challenges .sc-ending-note { margin: 0; font-size: 12px; line-height: 1.35; color: var(--sc-dim); }
+
+/* per-character conditions, GM switches, save bonus dice (1.1.0) */
+.skill-challenges .sc-conds { display: flex; flex-wrap: wrap; gap: 4px; margin: -2px 0 8px 44px; }
+.skill-challenges .sc-cond { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px; border-radius: 999px; background: var(--sc-card-2, rgba(127,127,127,.12)); font-size: 11px; color: var(--sc-dim); }
+.skill-challenges .sc-cond.on { color: var(--sc-text); box-shadow: inset 0 0 0 1px var(--sc-accent); }
+.skill-challenges .sc-cond button { min-width: 18px; height: 18px; padding: 0 4px; font-size: 12px; line-height: 1; }
+.skill-challenges .sc-cond strong { color: var(--sc-accent); }
+.skill-challenges .sc-switch-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.skill-challenges .sc-switch { font-size: 12px; }
+.skill-challenges .sc-switch.on { background: var(--sc-accent); color: #000; }
+.skill-challenges .sc-save-bonus { flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.skill-challenges .sc-chip.on { box-shadow: inset 0 0 0 1px var(--sc-accent); }
+.skill-challenges .sc-conditions .sc-cond-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--sc-line, rgba(127,127,127,.2)); }
+.skill-challenges .sc-conditions .sc-cond-row .sc-sub { grid-column: 1 / -1; }
+.skill-challenges .sc-conditions .sc-cond-row.on strong { color: var(--sc-accent); }

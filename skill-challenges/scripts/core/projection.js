@@ -7,7 +7,8 @@ import { effectiveBands, tierLabel } from "./tiers.js";
 import { knows, dcKey, approachRevealKey, learned } from "./knowledge.js";
 import { actionAvailability, hasMain, hasAid, usableApproaches, availableOf, preselectAbility, canSee, inWindow } from "./engine.js";
 import { blockers, rulingsFor } from "./roundclose.js";
-import { describe } from "./criteria.js";
+import { describe, evaluate } from "./criteria.js";
+import { levelText } from "./states.js";
 import { NEUTRAL_ACK } from "./engine.js";
 
 const CHECK_OPEN = ["declared", "contested", "frozen", "rolled", "held"];
@@ -89,7 +90,9 @@ function projectCheck(run, check, pid, labels) {
 
 function projectAction(run, ctx, action, pid, labels) {
   const st = run.actions[action.id];
-  const avail = actionAvailability(run, action.id);
+  const avail0 = actionAvailability(run, action.id);
+  const whoOk = !action.who || evaluate(action.who, run, { pid });
+  const avail = avail0.ok && !whoOk ? { ok: false, reason: "Not for you right now" } : avail0;
   const approaches = usableApproaches(run, action, pid).map(ap => {
     const { bands } = effectiveBands(run.def, action, ap);
     const knownBands = bands.filter(b => b.min !== null).map(b => ({ key: b.key, label: b.label, dc: knows(run, pid, dcKey(action.id, ap.id, b.key)) ? b.min : null }));
@@ -209,7 +212,16 @@ export function projectForPC(run, ctx, pid, { labels = {} } = {}) {
       actionId: p.status === "accepted" ? (p.ruling?.actionId ?? p.actionId) : null
     })),
     costs: Object.values(run.costs).filter(c => c.status === "offered" && c.decider === pid).map(c => ({ id: c.id, label: c.label, text: run.def.consequences.find(x => x.id === c.consequence)?.playerText ?? c.label })),
-    saves: Object.values(run.occurrences).filter(o => o.saves[pid]?.status === "pending" && o.visibility !== "gm").map(o => ({ occurrenceId: o.id, checkId: o.saves[pid].checkId, name: o.name, ability: o.save.ability, dc: o.save.dc, text: o.playerText })),
+    saves: Object.values(run.occurrences).filter(o => o.saves[pid]?.status === "pending" && o.visibility !== "gm").map(o => {
+      const check = run.checks[o.saves[pid].checkId];
+      const used = (check?.benefits ?? []).filter(d => ["reserved", "held"].includes(d.status)).map(d => run.awards.find(a => a.id === d.awardId)).filter(Boolean);
+      const bonuses = run.awards.filter(a => a.kind === "benefit" && a.status === "active" && availableOf(run, a) > 0 && (a.owner === "party" || a.owner === pid) && a.eligible?.check === false && !a.scope && !used.includes(a)).map(a => ({ awardId: a.id, name: a.name ?? a.source }));
+      return { occurrenceId: o.id, checkId: o.saves[pid].checkId, name: o.name, ability: o.save.ability, dc: o.save.dc, text: o.playerText, bonuses, used: used.map(a => a.name ?? a.source) };
+    }),
+    conditions: (run.def.states ?? []).flatMap(s => s.visibility === "gm" ? [] : (s.visibility === "party" ? run.order : [pid]).map(p => {
+      const n = run.states?.[p]?.[s.id] ?? 0;
+      return { pid: p, name: run.participants[p]?.name, mine: p === pid, state: s.id, label: s.name, value: n, max: s.max, text: levelText(s, n) };
+    })).filter(c => c.mine || c.value > 0),
     consequences: Object.values(run.occurrences).filter(o => visibleOccurrence(run, o, pid)).map(o => ({ id: o.id, name: o.name, text: o.playerText, status: o.status })),
     clues,
     learned: learnedDCs,
@@ -277,6 +289,7 @@ export function projectForGM(run, ctx, { labels = {} } = {}) {
   for (const c of Object.values(run.costs)) if (c.status === "offered" && c.decider === "gm") pendingGM.push({ kind: "partyCost", costId: c.id });
   for (const c of Object.values(run.costs)) if (c.status === "unmet") pendingGM.push({ kind: "unmetCost", costId: c.id });
   for (const o of Object.values(run.occurrences)) {
+    if (o.status === "awaiting-targets") pendingGM.push({ kind: "targets", occurrenceId: o.id });
     if (o.status === "awaiting-confirmation") pendingGM.push({ kind: "confirm", occurrenceId: o.id });
     if (o.status === "awaiting-saves") pendingGM.push({ kind: "saves", occurrenceId: o.id, pending: Object.entries(o.saves).filter(([, s]) => s.status !== "done").map(([p]) => p) });
     if (o.status === "unmet") pendingGM.push({ kind: "unmetLoss", occurrenceId: o.id });

@@ -100,6 +100,8 @@ export function normalizeTemplate(input) {
   t.resources = { supply: 0, ...(t.resources ?? {}) };
   t.tracks = (t.tracks ?? []).map(tr => ({ visibility: "public", min: 0, max: null, start: 0, carryTo: null, objective: null, ...tr }));
   t.flags = { ...(t.flags ?? {}) };
+  t.states = (t.states ?? []).map(s => ({ visibility: "self", max: 3, levels: [], bane: null, ...s }));
+  t.openings = (t.openings ?? []).map(o => ({ targets: "party", count: null, ...o }));
   t.preparations = (t.preparations ?? []).map(a => normalizeAction({ ...a, category: "preparation" }));
   t.actions = (t.actions ?? []).map(a => normalizeAction(a));
   t.consequences = (t.consequences ?? []).map(normalizeConsequence);
@@ -125,6 +127,9 @@ export function normalizeAction(a) {
   out.hidden ??= false;
   out.group ??= null;
   out.when ??= null; // availability criteria (e.g. a flag)
+  out.who ??= null; // per-PC availability criteria (e.g. PC Isolated >= 1)
+  out.tags ??= [];
+  out.lever ??= false; // GM switch: shown in the switch panel, settled narratively
   out.dcs ??= {};
   out.tiers ??= {};
   out.visibility ??= {}; // per-action overrides: dc, tierName, effects

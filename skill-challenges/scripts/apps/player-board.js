@@ -117,6 +117,7 @@ export class PlayerBoard extends ScApp {
       ${v.ending ? this.endingHTML(v) : ""}
       ${this.heroHTML(v)}
       ${this.tilesHTML(v)}
+      ${this.conditionsHTML(v)}
       ${this.timelineHTML(v)}
       ${this.othersChecksHTML(v)}
       ${this.actionsHTML(v)}
@@ -241,8 +242,16 @@ export class PlayerBoard extends ScApp {
     </div>`;
   }
 
+  conditionsHTML(v) {
+    const list = v.conditions ?? [];
+    if (!list.length) return "";
+    const rows = list.map(c => `<div class="sc-cond-row ${c.value ? "on" : ""}"><span class="sc-cond-name">${h(c.mine ? c.label : `${c.name} · ${c.label}`)}</span><strong>${c.value}${c.max != null ? `/${c.max}` : ""}</strong>${c.text ? `<span class="sc-sub">${h(c.text)}</span>` : ""}</div>`).join("");
+    return `<section class="sc-conditions"><h3>${h(t("Board.Conditions"))}</h3>${rows}</section>`;
+  }
+
   savesCostsHTML(v) {
     const saves = v.saves.map(s => `<div class="sc-stack"><span class="sc-sub">${h(s.name)} · ${h(ABIL[s.ability])} ${h(t("Board.Save"))} DC ${h(s.dc)}${s.text ? ` — ${h(s.text)}` : ""}</span>
+      ${(s.used?.length || s.bonuses?.length) ? `<div class="sc-row sc-save-bonus">${(s.used ?? []).map(n => `<span class="sc-chip on">✓ ${h(n)} +d4</span>`).join(" ")} ${(s.bonuses ?? []).map(b => btn("saveBonus", `+ ${b.name} d4`, { check: s.checkId, award: b.awardId }, { cls: "ghost", title: t("Board.SaveBonusHint") })).join(" ")}</div>` : ""}
       <div class="sc-row">${btn("rollSave", t("Board.RollSaveAbility", { ability: ABIL[s.ability] ?? s.ability }), { occ: s.occurrenceId }, { cls: "primary big" })}</div></div>`).join("");
     const costs = v.costs.map(c => `<div class="sc-stack"><span>${h(c.text)}</span><div class="sc-row">${btn("cost", t("Board.Accept"), { cost: c.id, accept: 1 }, { cls: "primary" })} ${btn("cost", t("Board.Decline"), { cost: c.id, accept: 0 })}</div></div>`).join("");
     return saves + costs;
@@ -389,6 +398,7 @@ export class PlayerBoard extends ScApp {
       }
       case "aid": return this.send({ type: "offerAid", checkId, approachId: this.val(`aid-${checkId}`) });
       case "withdrawAid": return this.send({ type: "withdrawAid", checkId });
+      case "saveBonus": if (this.preview) return; return this.send({ type: "requestBenefit", pid: v.me.pid, checkId: el.dataset.check, awardId: el.dataset.award, count: 1 });
       case "rollSave": if (this.preview) return; return client.rollSave(this.runId, el.dataset.occ, v.me.pid, v);
       case "cost": return this.send({ type: "decideCost", costId: el.dataset.cost, accept: el.dataset.accept === "1" });
       case "share": {
